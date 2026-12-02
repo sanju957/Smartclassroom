@@ -2,21 +2,27 @@ import React from 'react';
 import { Outlet, Link } from 'react-router-dom';
 import { ArrowLeft, Laptop } from 'lucide-react';
 import { useStudent } from '../context/StudentContext';
+import { Button } from '../components/ui/Button';
+import { Badge } from '../components/ui/Badge';
 
 export const StudentLayout = () => {
   const { session, isInExam, leaveExam } = useStudent();
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-page)' }}>
-      {/* Clean Student Header */}
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#F8FAFC' }}>
       <header
         style={{
-          background: '#ffffff',
-          borderBottom: '1px solid var(--border-color)',
-          padding: '0.85rem 2rem',
+          background: '#FFFFFF',
+          borderBottom: '1px solid #E2E8F0',
+          padding: '0.85rem 1.5rem',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: '1rem',
+          flexWrap: 'wrap',
+          position: 'sticky',
+          top: 0,
+          zIndex: 30,
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -25,60 +31,59 @@ export const StudentLayout = () => {
               width: '36px',
               height: '36px',
               borderRadius: '8px',
-              background: 'var(--primary)',
+              background: '#2563EB',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#ffffff',
+              color: '#FFFFFF',
+              flexShrink: 0,
             }}
           >
-            <Laptop size={20} />
+            <Laptop size={18} />
           </div>
           <div>
-            <span style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-main)', display: 'block', lineHeight: 1.2 }}>
+            <span
+              style={{
+                fontWeight: 600,
+                fontSize: '0.98rem',
+                color: '#0F172A',
+                display: 'block',
+                lineHeight: 1.25,
+                letterSpacing: '-0.01em',
+              }}
+            >
               ExamGuard Examinee Portal
             </span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 600 }}>
+            <span style={{ fontSize: '0.75rem', color: '#475569', fontWeight: 500 }}>
               Digital Examination Room
             </span>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           {isInExam && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span className="status-dot online" />
-              <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)' }}>
-                {session?.studentName} ({session?.studentIdentifier})
-              </span>
-            </div>
+            <Badge variant="success" dotClass="status-dot online">
+              {session?.studentName} ({session?.studentIdentifier})
+            </Badge>
           )}
 
           {!isInExam ? (
-            <Link
-              to="/"
-              className="btn btn-secondary btn-sm"
-              style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-            >
-              <ArrowLeft size={15} />
-              <span>Back to Home</span>
+            <Link to="/" style={{ textDecoration: 'none' }}>
+              <Button variant="secondary" size="sm" type="button">
+                <ArrowLeft size={15} />
+                <span>Back to Home</span>
+              </Button>
             </Link>
           ) : (
-            <button
-              type="button"
-              className="btn btn-danger btn-sm"
-              onClick={leaveExam}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
-            >
+            <Button variant="danger-outline" size="sm" type="button" onClick={leaveExam}>
               <span>Exit Exam</span>
-            </button>
+            </Button>
           )}
         </div>
       </header>
 
-      {/* Main Student Workspace */}
       <main style={{ flex: 1, padding: '2rem 1.5rem', display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: '100%', maxWidth: '960px' }}>
+        <div style={{ width: '100%', maxWidth: '1040px' }}>
           <Outlet />
         </div>
       </main>

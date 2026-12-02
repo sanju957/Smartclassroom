@@ -14,6 +14,9 @@ import alertService from '../../services/alertService';
 import examService from '../../services/examService';
 import StatusBadge from '../../components/common/StatusBadge';
 import Modal from '../../components/common/Modal';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 export const AlertsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -156,68 +159,70 @@ export const AlertsPage = () => {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.2 }}>
-            Infraction & Alert Triage
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 600, color: '#0F172A', lineHeight: 1.25, letterSpacing: '-0.02em', margin: 0 }}>
+            Infraction &amp; Alert Triage
           </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.25rem' }}>
-            Review, acknowledge, resolve, and audit examinee violations.
+          <p style={{ color: '#475569', fontSize: '0.88rem', marginTop: '0.25rem', marginBottom: 0 }}>
+            Review, acknowledge, resolve, and audit examinee integrity violations.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <button
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <Button
             type="button"
-            className="btn btn-secondary btn-sm"
+            variant="secondary"
+            size="sm"
             onClick={fetchAlertsAndExams}
             title="Refresh alerts"
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <RefreshCw size={15} />
             <span>Refresh</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
-            className="btn btn-primary btn-sm"
+            variant="primary"
+            size="sm"
             onClick={handleOpenModal}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <Plus size={16} />
             <span>Log Manual Infraction</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {error && (
-        <div style={{ padding: '1rem', borderRadius: '8px', background: 'var(--danger-light)', color: 'var(--danger)', fontSize: '0.9rem' }}>
+        <div role="alert" style={{ padding: '0.85rem 1rem', borderRadius: '8px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', fontSize: '0.86rem' }}>
           {error}
         </div>
       )}
 
       {/* Filter Bar */}
-      <div className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem', padding: '1rem' }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
-          <Search size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+      <Card style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem' }}>
+        <div style={{ position: 'relative', flex: '1 1 240px', minWidth: '200px' }}>
+          <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', pointerEvents: 'none' }} />
           <input
             type="text"
+            aria-label="Search alerts by type or message"
             placeholder="Search alerts by type or message..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="form-control"
-            style={{ paddingLeft: '2.2rem', fontSize: '0.875rem' }}
+            style={{ paddingLeft: '2.3rem', fontSize: '0.86rem', height: '38px' }}
           />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>Exam:</span>
+          <label htmlFor="alerts_exam_filter" style={{ fontSize: '0.84rem', color: '#475569', fontWeight: 500 }}>Exam:</label>
           <select
+            id="alerts_exam_filter"
             value={selectedExamId}
             onChange={(e) => {
               setSelectedExamId(e.target.value);
               setSearchParams(e.target.value ? { exam_id: e.target.value } : {});
             }}
             className="form-control"
-            style={{ width: 'auto', fontSize: '0.85rem' }}
+            style={{ width: 'auto', minWidth: '150px', fontSize: '0.84rem', height: '38px' }}
           >
             <option value="">All Examinations</option>
             {exams.map((exam) => {
@@ -232,12 +237,13 @@ export const AlertsPage = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>Severity:</span>
+          <label htmlFor="alerts_severity_filter" style={{ fontSize: '0.84rem', color: '#475569', fontWeight: 500 }}>Severity:</label>
           <select
+            id="alerts_severity_filter"
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
             className="form-control"
-            style={{ width: 'auto', fontSize: '0.85rem' }}
+            style={{ width: 'auto', fontSize: '0.84rem', height: '38px' }}
           >
             <option value="all">All Severities</option>
             <option value="low">Low</option>
@@ -248,12 +254,13 @@ export const AlertsPage = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>Status:</span>
+          <label htmlFor="alerts_status_filter" style={{ fontSize: '0.84rem', color: '#475569', fontWeight: 500 }}>Status:</label>
           <select
+            id="alerts_status_filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="form-control"
-            style={{ width: 'auto', fontSize: '0.85rem' }}
+            style={{ width: 'auto', fontSize: '0.84rem', height: '38px' }}
           >
             <option value="all">All Statuses</option>
             <option value="unresolved">Unresolved</option>
@@ -261,27 +268,23 @@ export const AlertsPage = () => {
             <option value="resolved">Resolved</option>
           </select>
         </div>
-      </div>
+      </Card>
 
       {/* Alerts Table */}
-      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
         {loading ? (
           <div style={{ display: 'flex', justifyContent: 'center', padding: '3.5rem' }}>
-            <div className="spinner" />
+            <div className="loading-spinner" />
           </div>
         ) : filteredAlerts.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--text-muted)' }}>
-            <CheckCircle size={48} style={{ opacity: 0.3, marginBottom: '0.75rem', color: 'var(--success)' }} />
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.25rem' }}>
-              No infractions to display
-            </h3>
-            <p style={{ fontSize: '0.875rem' }}>
-              All examinee sessions are currently compliant with proctoring rules.
-            </p>
-          </div>
+          <EmptyState
+            icon={CheckCircle}
+            title="No infractions to display"
+            hint="All examinee sessions matching these filters are currently compliant with proctoring policies."
+          />
         ) : (
-          <div className="table-responsive">
-            <table className="table">
+          <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
+            <table className="data-table">
               <thead>
                 <tr>
                   <th>Severity</th>
@@ -335,30 +338,31 @@ export const AlertsPage = () => {
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           {isUnresolved && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn btn-secondary btn-sm"
+                              variant="secondary"
+                              size="sm"
                               onClick={() => handleAcknowledge(alertId)}
                               title="Mark as Acknowledged"
                             >
                               Acknowledge
-                            </button>
+                            </Button>
                           )}
 
                           {(isUnresolved || isAcknowledged) && (
-                            <button
+                            <Button
                               type="button"
-                              className="btn btn-success btn-sm"
+                              size="sm"
                               onClick={() => handleResolve(alertId)}
                               title="Mark as Resolved"
-                              style={{ background: '#10b981', color: '#fff' }}
+                              style={{ background: '#16A34A', color: '#FFFFFF', border: '1px solid #16A34A' }}
                             >
                               Resolve
-                            </button>
+                            </Button>
                           )}
 
                           {alert.status === 'resolved' && (
-                            <span style={{ fontSize: '0.75rem', color: 'var(--success)', fontWeight: 600 }}>
+                            <span style={{ fontSize: '0.78rem', color: '#16A34A', fontWeight: 600 }}>
                               Closed
                             </span>
                           )}
@@ -371,11 +375,11 @@ export const AlertsPage = () => {
             </table>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Manual Alert Modal */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Log Manual Examination Infraction">
-        <form onSubmit={handleCreateAlert} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <form onSubmit={handleCreateAlert} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
           <div className="form-group">
             <label className="form-label" htmlFor="alert_exam">
               Examination
@@ -420,7 +424,7 @@ export const AlertsPage = () => {
               })}
             </select>
             {students.length === 0 && (
-              <span style={{ fontSize: '0.75rem', color: 'var(--danger)', marginTop: '0.25rem' }}>
+              <span style={{ fontSize: '0.75rem', color: '#DC2626', marginTop: '0.25rem' }}>
                 No students registered for this examination yet.
               </span>
             )}
@@ -473,21 +477,22 @@ export const AlertsPage = () => {
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
-            <button
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+            <Button
               type="button"
-              className="btn btn-secondary"
+              variant="secondary"
               onClick={() => setIsModalOpen(false)}
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
+              loading={isSubmitting}
               disabled={isSubmitting || !newAlert.student_id}
             >
               {isSubmitting ? 'Logging...' : 'Submit Infraction Alert'}
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

@@ -14,6 +14,9 @@ import {
 import examService from '../../services/examService';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
+import { Button } from '../../components/ui/Button';
+import { Badge } from '../../components/ui/Badge';
+import { Card } from '../../components/ui/Card';
 
 export const ReportsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -123,42 +126,42 @@ export const ReportsPage = () => {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.2 }}>
-            Integrity Reports & Analytics
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 600, color: '#0F172A', lineHeight: 1.25, letterSpacing: '-0.02em', margin: 0 }}>
+            Integrity Reports &amp; Analytics
           </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.25rem' }}>
-            Comprehensive session auditing, telemetry aggregates, and compliance reporting.
+          <p style={{ color: '#475569', fontSize: '0.88rem', marginTop: '0.25rem', marginBottom: 0 }}>
+            Session auditing, assessment scores, telemetry aggregates, and compliance records.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <button
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <Button
             type="button"
-            className="btn btn-secondary btn-sm"
+            variant="secondary"
+            size="sm"
             onClick={handlePrint}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <Printer size={15} />
             <span>Print Report</span>
-          </button>
+          </Button>
 
-          <button
+          <Button
             type="button"
-            className="btn btn-primary btn-sm"
+            variant="primary"
+            size="sm"
             onClick={handleExportCSV}
             disabled={!selectedExam || students.length === 0}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <Download size={15} />
             <span>Export CSV</span>
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Select Examination Bar */}
-      <div className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem', padding: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: '260px' }}>
-          <label htmlFor="report_exam_select" style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
+      <Card style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, minWidth: '240px' }}>
+          <label htmlFor="report_exam_select" style={{ fontSize: '0.85rem', fontWeight: 600, color: '#0F172A', whiteSpace: 'nowrap' }}>
             Examination:
           </label>
           <select
@@ -166,7 +169,7 @@ export const ReportsPage = () => {
             value={selectedExamId}
             onChange={(e) => setSearchParams({ exam_id: e.target.value })}
             className="form-control"
-            style={{ flex: 1 }}
+            style={{ flex: 1, height: '38px' }}
           >
             {exams.map((exam) => {
               const id = exam.id || exam._id;
@@ -180,64 +183,66 @@ export const ReportsPage = () => {
         </div>
 
         {selectedExam && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Status:</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <span style={{ fontSize: '0.84rem', color: '#475569' }}>Status:</span>
             <StatusBadge status={selectedExam.status} />
           </div>
         )}
-      </div>
+      </Card>
 
       {error && (
-        <div style={{ padding: '1rem', borderRadius: '8px', background: 'var(--danger-light)', color: 'var(--danger)', fontSize: '0.9rem' }}>
+        <div role="alert" style={{ padding: '0.85rem 1rem', borderRadius: '8px', background: '#FEF2F2', border: '1px solid #FECACA', color: '#991B1B', fontSize: '0.86rem' }}>
           {error}
         </div>
       )}
 
       {loading ? (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
-          <div className="spinner" />
+          <div className="loading-spinner" />
         </div>
       ) : (
         <>
           {/* Key Metrics */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem' }}>
+          <div className="stats-grid-4">
             <StatCard
               title="Total Students"
               value={Math.max(totalStudents, examResults?.total_students || 0)}
               icon={Users}
-              color="var(--primary)"
+              color="#2563EB"
+              bgIcon="#EFF6FF"
             />
             <StatCard
               title="Average Score"
               value={`${examResults?.average_score ?? 0}%`}
               icon={CheckCircle}
-              color="var(--success)"
-              bgIcon="var(--success-light)"
+              color="#16A34A"
+              bgIcon="#F0FDF4"
             />
             <StatCard
               title="Total Questions"
               value={examResults?.total_questions ?? selectedExam?.question_count ?? 0}
               icon={FileText}
-              color="var(--primary)"
+              color="#2563EB"
+              bgIcon="#EFF6FF"
             />
             <StatCard
               title="Total Infractions"
               value={totalAlerts}
               icon={AlertTriangle}
-              color="var(--warning)"
-              bgIcon="var(--warning-light)"
+              color="#D97706"
+              bgIcon="#FFFBEB"
             />
           </div>
 
           {/* Student Exam Results Table (Attempted & Correct Counts) */}
-          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border-color)', background: '#F0F9FF', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+          <Card style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0F172A', margin: 0 }}>
                 Examination Results (Attempted &amp; Correct)
               </h3>
-              <span className="badge badge-info">
+              <Badge variant="primary">
                 {(examResults?.results || []).length} Submission{(examResults?.results || []).length === 1 ? '' : 's'}
-              </span>
+              </Badge>
             </div>
 
             <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
@@ -287,12 +292,12 @@ export const ReportsPage = () => {
                       </tr>
                     ))
                   )}
-                </tbody>
-              </table>
-            </div>
+              </tbody>
+            </table>
           </div>
+        </Card>
 
-          {/* Breakdown Section */}
+        {/* Breakdown Section */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
             {/* Event Distribution */}
             <div className="card" style={{ padding: '1.5rem' }}>
@@ -314,11 +319,11 @@ export const ReportsPage = () => {
 
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
-                    <span style={{ color: 'var(--text-main)' }}>Window Focus Loss (Blur)</span>
+                    <span style={{ color: '#0F172A' }}>Window Focus Loss (Blur)</span>
                     <span style={{ fontWeight: 600 }}>{windowBlurs}</span>
                   </div>
-                  <div style={{ height: '8px', borderRadius: '4px', background: 'var(--bg-main)', overflow: 'hidden' }}>
-                    <div style={{ width: `${totalEvents > 0 ? (windowBlurs / totalEvents) * 100 : 0}%`, height: '100%', background: '#38bdf8', borderRadius: '4px' }} />
+                  <div style={{ height: '8px', borderRadius: '4px', background: '#F1F5F9', overflow: 'hidden' }}>
+                    <div style={{ width: `${totalEvents > 0 ? (windowBlurs / totalEvents) * 100 : 0}%`, height: '100%', background: '#2563EB', borderRadius: '4px' }} />
                   </div>
                 </div>
 
@@ -372,15 +377,15 @@ export const ReportsPage = () => {
           </div>
 
           {/* Individual Examinee Compliance Table */}
-          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border-color)' }}>
-              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
+          <Card style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0F172A', margin: 0 }}>
                 Individual Examinee Compliance
               </h3>
             </div>
 
-            <div className="table-responsive">
-              <table className="table">
+            <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
+              <table className="data-table">
                 <thead>
                   <tr>
                     <th>Student Name</th>
@@ -425,11 +430,11 @@ export const ReportsPage = () => {
                       </tr>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+              </tbody>
+            </table>
           </div>
-        </>
+        </Card>
+      </>
       )}
     </div>
   );

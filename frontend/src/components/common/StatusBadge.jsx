@@ -1,9 +1,10 @@
 import React from 'react';
+import { Badge } from '../ui/Badge';
 
-export const StatusBadge = ({ status, type = 'status', label = null }) => {
+export const StatusBadge = ({ status, label = null }) => {
   const normStatus = (status || '').toLowerCase();
-  
-  let badgeClass = 'badge badge-neutral';
+
+  let variant = 'neutral';
   let dotClass = '';
 
   switch (normStatus) {
@@ -11,7 +12,7 @@ export const StatusBadge = ({ status, type = 'status', label = null }) => {
     case 'online':
     case 'resolved':
     case 'connected':
-      badgeClass = 'badge badge-success';
+      variant = 'success';
       dotClass = 'status-dot online';
       break;
 
@@ -19,7 +20,7 @@ export const StatusBadge = ({ status, type = 'status', label = null }) => {
     case 'scheduled':
     case 'acknowledged':
     case 'medium':
-      badgeClass = 'badge badge-warning';
+      variant = 'warning';
       dotClass = 'status-dot warning';
       break;
 
@@ -28,35 +29,34 @@ export const StatusBadge = ({ status, type = 'status', label = null }) => {
     case 'cancelled':
     case 'high':
     case 'critical':
-      badgeClass = 'badge badge-danger';
+      variant = 'danger';
       dotClass = 'status-dot alert';
       break;
 
     case 'offline':
     case 'inactive':
-      badgeClass = 'badge badge-neutral';
+      variant = 'neutral';
       dotClass = 'status-dot offline';
       break;
 
     case 'completed':
     case 'low':
     case 'info':
-      badgeClass = 'badge badge-info';
+      variant = 'primary';
       dotClass = '';
       break;
 
     default:
-      badgeClass = 'badge badge-neutral';
+      variant = 'neutral';
       dotClass = '';
   }
 
   const displayText = label || (status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown');
 
   return (
-    <span className={badgeClass} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-      {dotClass && <span className={dotClass} />}
+    <Badge variant={variant} dotClass={dotClass}>
       {displayText}
-    </span>
+    </Badge>
   );
 };
 
