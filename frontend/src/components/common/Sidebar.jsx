@@ -12,10 +12,11 @@ import {
   ExternalLink,
   Sliders,
   CheckCircle2,
+  X,
 } from 'lucide-react';
 import Modal from './Modal';
 
-export const Sidebar = () => {
+export const Sidebar = ({ mobileOpen = false, onCloseMobile }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const navItems = [
@@ -29,20 +30,46 @@ export const Sidebar = () => {
 
   return (
     <>
-      <aside className="sidebar">
+      {mobileOpen && (
+        <div
+          className="sidebar-backdrop"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+      <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`}>
         {/* Project Logo & Name */}
-        <div className="sidebar-brand">
-          <div className="sidebar-logo">
-            <ShieldCheck size={22} />
+        <div className="sidebar-brand" style={{ justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div className="sidebar-logo">
+              <ShieldCheck size={22} />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-main)', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+                ExamGuard
+              </span>
+              <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 600 }}>
+                Digital Classroom
+              </span>
+            </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <span style={{ fontWeight: 800, fontSize: '1.15rem', color: 'var(--text-main)', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
-              ExamGuard
-            </span>
-            <span style={{ fontSize: '0.72rem', color: 'var(--primary)', fontWeight: 600 }}>
-              Digital Classroom
-            </span>
-          </div>
+
+          <button
+            type="button"
+            className="sidebar-close-btn"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            style={{
+              background: '#F1F5F9',
+              border: '1px solid #E2E8F0',
+              borderRadius: '6px',
+              width: '30px',
+              height: '30px',
+              color: '#475569',
+            }}
+          >
+            <X size={16} />
+          </button>
         </div>
 
         {/* Navigation Links */}
@@ -53,6 +80,7 @@ export const Sidebar = () => {
               <NavLink
                 key={item.path}
                 to={item.path}
+                onClick={() => onCloseMobile?.()}
                 className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
               >
                 <Icon size={18} />
@@ -65,7 +93,10 @@ export const Sidebar = () => {
           <button
             type="button"
             className="sidebar-link"
-            onClick={() => setIsSettingsOpen(true)}
+            onClick={() => {
+              onCloseMobile?.();
+              setIsSettingsOpen(true);
+            }}
             style={{ width: '100%', textAlign: 'left', border: 'none', background: 'transparent', cursor: 'pointer' }}
           >
             <Settings size={18} />
@@ -93,7 +124,7 @@ export const Sidebar = () => {
               </span>
             </div>
             <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-              WebSocket Hub: Port 8000
+              Live Monitoring Ready
             </span>
             <NavLink
               to="/student/join"

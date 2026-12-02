@@ -9,11 +9,12 @@ import {
   WifiOff,
   User,
   ExternalLink,
+  Menu,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import examService from '../../services/examService';
 
-export const Navbar = ({ showTeacherLinks = true }) => {
+export const Navbar = ({ showTeacherLinks = true, onMenuToggle }) => {
   const { user, isAuthenticated, logout } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -63,10 +64,29 @@ export const Navbar = ({ showTeacherLinks = true }) => {
 
   return (
     <header className="top-navbar">
-      {/* Left side: Page Title & Current Exam Session Context */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
+      {/* Left side: Mobile Drawer Trigger, Page Title & Current Exam Session Context */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
+        {showTeacherLinks && onMenuToggle && (
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            onClick={onMenuToggle}
+            aria-label="Open navigation menu"
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '8px',
+              border: '1px solid var(--border-color)',
+              background: '#FFFFFF',
+              color: 'var(--text-main)',
+              flexShrink: 0,
+            }}
+          >
+            <Menu size={18} />
+          </button>
+        )}
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ fontSize: '1.18rem', fontWeight: 700, color: 'var(--text-main)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {getPageTitle()}
           </h1>
         </div>

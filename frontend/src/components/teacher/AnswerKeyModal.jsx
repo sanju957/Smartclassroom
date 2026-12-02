@@ -42,8 +42,9 @@ export const AnswerKeyModal = ({ isOpen, onClose, examId }) => {
 
   const handleCopyAll = () => {
     if (!data?.questions?.length) return;
+    const subjectLine = data.topic ? `${data.subject} — ${data.topic}` : data.subject;
     const text = [
-      `${data.title} (${data.subject}) — Answer Key`,
+      `${data.title} (${subjectLine}) — Answer Key`,
       `Exam Code: ${data.exam_code || 'N/A'} | Level: ${LEVEL_LABELS[data.difficulty_level] || data.difficulty_level}`,
       '',
       ...data.questions.map((q) => {
@@ -91,7 +92,11 @@ export const AnswerKeyModal = ({ isOpen, onClose, examId }) => {
                 {data.title}
               </h4>
               <div style={{ fontSize: '0.8rem', color: '#475569', marginTop: '0.2rem' }}>
-                Subject: <strong>{data.subject}</strong> &bull; Level: <strong>{LEVEL_LABELS[data.difficulty_level] || data.difficulty_level}</strong> &bull; Code: <code>{data.exam_code || 'N/A'}</code>
+                Subject: <strong>{data.subject}</strong>
+                {data.topic ? (
+                  <> &bull; Topic: <strong>{data.topic}</strong></>
+                ) : null}
+                {' '}&bull; Level: <strong>{LEVEL_LABELS[data.difficulty_level] || data.difficulty_level}</strong> &bull; Code: <code>{data.exam_code || 'N/A'}</code>
               </div>
             </div>
 

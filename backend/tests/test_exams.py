@@ -305,3 +305,67 @@ def test_generate_questions_and_answer_key_security():
         assert row["score_percentage"] == 40.0
         assert "submitted_at" in row
 
+
+def test_strict_subject_topic_isolation():
+    """Verify generating 20 questions with separate subject and topic never mixes unrelated domains."""
+    with TestClient(app) as client:
+        headers_owner, _ = get_authenticated_teacher_client(client, "Prof. DomainStrict")
+
+        # 1. Data Structures + Linked List -> zero History/Science leakage
+        res_ll = client.post(
+            "/api/exams/generate-questions",
+            json={
+                "subject": "Data Structures",
+                "topic": "Linked List",
+                "num_questions": 20,
+                "difficulty_level": "intermediate",
+            },
+            headers=headers_owner,
+        )
+        assert res_ll.status_code == 200, res_ll.text
+        ll_qs = res_ll.json()["questions"]
+        assert len(ll_qs) == 20
+        forbidden_history_terms = ("gupta", "maurya", "ashoka", "mughal", "harappa", "indus valley", "samudragupta", "french revolution", "chandragupta")
+        for q in ll_qs:
+            q_lower = q["question"].lower()
+            assert not any(term in q_lower for term in forbidden_history_terms), f"Cross-domain leak in Linked List MCQ: {q['question']}"
+            assert any(term in q_lower for term in ("linked", "list", "node", "pointer", "cycle", "tail", "head", "array", "stack", "queue", "o("))
+
+        # 2. Indian History + Gupta Empire -> zero CS/DSA/programming leakage
+        res_hist = client.post(
+            "/api/exams/generate-questions",
+            json={
+                "subject": "Indian History",
+                "topic": "Gupta Empire",
+                "num_questions": 12,
+                "difficulty_level": "advanced",
+            },
+            headers=headers_owner,
+        )
+        assert res_hist.status_code == 200, res_hist.text
+        hist_qs = res_hist.json()["questions"]
+        assert len(hist_qs) == 12
+        forbidden_cs_terms = ("linked list", "pointer", "o(n", "binary tree", "tcp", "deadlock", "mutex", "normalization", "python", "c++")
+        for q in hist_qs:
+            q_lower = q["question"].lower()
+            assert not any(term in q_lower for term in forbidden_cs_terms), f"Cross-domain leak in History MCQ: {q['question']}"
+
+        # 3. Exam creation preserves separate topic cleanly
+        create_res = client.post(
+            "/exams",
+            json={
+                "title": "DS Linked List Quiz",
+                "duration": 30,
+                "subject": "Data Structures",
+                "topic": "Linked List",
+                "num_questions": 20,
+                "difficulty_level": "intermediate",
+                "questions": ll_qs,
+            },
+            headers=headers_owner,
+        )
+        assert create_res.status_code == 201, create_res.text
+        assert create_res.json()["subject"] == "Data Structures"
+        assert create_res.json()["topic"] == "Linked List"
+
+

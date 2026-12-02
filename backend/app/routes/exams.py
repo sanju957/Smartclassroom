@@ -48,6 +48,7 @@ def _build_exam_response(exam_obj, exam_id: Optional[str] = None, code: Optional
             teacher_id=exam_obj["teacher_id"],
             exam_code=code if code is not None else exam_obj.get("exam_code"),
             subject=exam_obj.get("subject") or "General Computer Science",
+            topic=exam_obj.get("topic"),
             num_questions=exam_obj.get("num_questions") or (len(questions) if questions else 10),
             difficulty_level=exam_obj.get("difficulty_level") or "semester",
             question_count=len(questions),
@@ -64,6 +65,7 @@ def _build_exam_response(exam_obj, exam_id: Optional[str] = None, code: Optional
         teacher_id=exam_obj.teacher_id,
         exam_code=code if code is not None else exam_obj.exam_code,
         subject=exam_obj.subject or "General Computer Science",
+        topic=exam_obj.topic,
         num_questions=exam_obj.num_questions or 10,
         difficulty_level=exam_obj.difficulty_level or "semester",
         question_count=len(questions),
@@ -191,6 +193,7 @@ async def create_exam(
         status="scheduled",
         exam_code=exam_code,
         subject=(payload.subject or "General Computer Science").strip(),
+        topic=payload.topic.strip() if payload.topic and payload.topic.strip() else None,
         num_questions=payload.num_questions or (len(stored_questions) if stored_questions else 10),
         difficulty_level=normalized_diff,
         questions=stored_questions,
@@ -220,9 +223,10 @@ async def generate_exam_questions(
     payload: GenerateQuestionsRequest,
     current_teacher: TeacherResponse = Depends(get_current_teacher),
 ):
-    """Generate topic-accurate MCQs matching subject, question count, and difficulty level."""
+    """Generate topic-accurate MCQs matching subject, topic, question count, and difficulty level."""
     return await generate_questions(
         subject=payload.subject,
+        topic=payload.topic,
         num_questions=payload.num_questions,
         difficulty_level=payload.difficulty_level,
     )
@@ -287,6 +291,7 @@ async def get_exam_by_code(exam_code: str):
         "exam_code": doc.get("exam_code", code),
         "title": doc["title"],
         "subject": doc.get("subject") or "General Computer Science",
+        "topic": doc.get("topic"),
         "difficulty_level": doc.get("difficulty_level") or "semester",
         "num_questions": doc.get("num_questions") or len(doc.get("questions") or []),
         "status": doc.get("status", "scheduled"),
@@ -328,6 +333,7 @@ async def get_student_exam_paper(exam_id: str):
         "exam_code": exam_doc.get("exam_code"),
         "title": exam_doc["title"],
         "subject": exam_doc.get("subject") or "General Computer Science",
+        "topic": exam_doc.get("topic"),
         "difficulty_level": exam_doc.get("difficulty_level") or "semester",
         "duration": exam_doc.get("duration", 60),
         "status": exam_doc.get("status", "scheduled"),
@@ -392,6 +398,7 @@ async def get_exam_answer_key(
         "exam_id": str(exam_doc["_id"]),
         "title": exam_doc["title"],
         "subject": exam_doc.get("subject") or "General Computer Science",
+        "topic": exam_doc.get("topic"),
         "difficulty_level": exam_doc.get("difficulty_level") or "intermediate",
         "exam_code": exam_doc.get("exam_code"),
         "duration": exam_doc.get("duration", 60),
@@ -574,6 +581,7 @@ async def get_exam_results(
         "exam_id": exam_id,
         "title": exam_doc["title"],
         "subject": exam_doc.get("subject") or "General Computer Science",
+        "topic": exam_doc.get("topic"),
         "total_questions": len(questions),
         "total_students": len(results),
         "average_score": avg_score,

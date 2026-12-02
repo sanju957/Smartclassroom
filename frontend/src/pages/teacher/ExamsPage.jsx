@@ -251,7 +251,7 @@ export const ExamsPage = () => {
               <div key={examId} className="classroom-course-card">
                 {/* Soft Sky-Blue Header Strip */}
                 <div className="classroom-course-banner">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <span
                       style={{
                         fontSize: '0.72rem',
@@ -261,13 +261,13 @@ export const ExamsPage = () => {
                         background: '#E0F2FE',
                         border: '1px solid #BAE6FD',
                         color: '#0369A1',
-                        maxWidth: '72%',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
+                        whiteSpace: 'normal',
+                        wordBreak: 'break-word',
+                        overflowWrap: 'anywhere',
                       }}
                     >
-                      {exam.subject || 'General Assessment'} &bull; {levelLabel}
+                      {exam.subject || 'General Assessment'}
+                      {exam.topic ? ` — ${exam.topic}` : ''} &bull; {levelLabel}
                     </span>
 
                     <StatusBadge status={exam.status} />
@@ -280,6 +280,7 @@ export const ExamsPage = () => {
                       color: '#0F172A',
                       margin: '0.15rem 0 0',
                       lineHeight: 1.28,
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {exam.title}
@@ -426,7 +427,7 @@ export const ExamsPage = () => {
         </div>
       )}
 
-      {/* Upgraded Multi-Subject & GATE Exam Builder Modal */}
+      {/* Multi-Subject Exam & Paper Builder Modal */}
       <ExamBuilderModal
         isOpen={isBuilderOpen}
         onClose={() => setIsBuilderOpen(false)}

@@ -26,6 +26,7 @@ class GenerateQuestionsRequest(BaseModel):
     """Payload for generating researched MCQs on a subject and difficulty level."""
 
     subject: str = Field(..., min_length=2, max_length=200)
+    topic: Optional[str] = Field(default=None, max_length=200)
     num_questions: int = Field(default=10, ge=1, le=50)
     difficulty_level: str = Field(default="semester")
 
@@ -37,6 +38,7 @@ class ExamCreateRequest(BaseModel):
     duration: int = Field(..., gt=0, description="Duration in minutes")
     teacher_id: Optional[str] = None
     subject: Optional[str] = Field(default="General Computer Science", max_length=200)
+    topic: Optional[str] = Field(default=None, max_length=200)
     num_questions: int = Field(default=10, ge=1, le=50)
     difficulty_level: str = Field(default="semester")
     questions: Optional[List[ExamQuestionSchema]] = None
@@ -69,6 +71,7 @@ class ExamResponse(BaseModel):
     teacher_id: str
     exam_code: Optional[str] = None
     subject: Optional[str] = None
+    topic: Optional[str] = None
     num_questions: int = 10
     difficulty_level: str = "semester"
     question_count: int = 0

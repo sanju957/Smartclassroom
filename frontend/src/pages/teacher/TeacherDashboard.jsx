@@ -999,7 +999,7 @@ export const TeacherDashboard = () => {
         </div>
 
         {/* Live Activity & Infractions Split View */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(340px, 1.4fr) minmax(280px, 1fr)', gap: '1.25rem', marginTop: '0.5rem' }}>
+        <div className="dashboard-split-grid">
           {/* Activity Panel */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

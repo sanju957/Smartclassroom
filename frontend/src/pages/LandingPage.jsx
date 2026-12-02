@@ -269,12 +269,12 @@ export const LandingPage = () => {
 
               <Link
                 to="/student/join"
-                className="btn"
+                className="btn btn-primary"
                 style={{
                   width: '100%',
-                  background: '#E0F2FE',
-                  border: '1px solid #BAE6FD',
-                  color: '#0369A1',
+                  background: '#0284C7',
+                  borderColor: '#0284C7',
+                  color: '#FFFFFF',
                   padding: '0.72rem 1rem',
                   fontWeight: 600,
                 }}

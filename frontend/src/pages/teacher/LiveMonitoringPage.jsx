@@ -776,7 +776,7 @@ export const LiveMonitoringPage = () => {
       )}
 
       {/* Main Classroom Layout: Student Workstations Grid (Left) + Live Monitoring Panel (Right) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(380px, 1.8fr) minmax(320px, 1fr)', gap: '1.5rem', alignItems: 'start' }}>
+      <div className="monitoring-split-grid">
         {/* Left Area: Digital Examination Classroom Grid */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div className="card" style={{ padding: '1.25rem' }}>

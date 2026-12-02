@@ -16,6 +16,7 @@ class Exam(MongoBaseModel):
     teacher_id: str
     exam_code: Optional[str] = None
     subject: Optional[str] = "General Computer Science"
+    topic: Optional[str] = None
     num_questions: int = 10
     difficulty_level: str = "semester"
     questions: List[Dict[str, Any]] = Field(default_factory=list)

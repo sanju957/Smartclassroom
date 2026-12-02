@@ -72,7 +72,7 @@ export const StudentJoinPage = () => {
             width: '48px',
             height: '48px',
             borderRadius: '12px',
-            background: 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)',
+            background: '#0284C7',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',

@@ -5,12 +5,12 @@ import examService from '../../services/examService';
 
 const PRESET_COUNTS = [5, 10, 15, 20, 25, 30];
 const SUBJECT_EXAMPLES = [
-  'Data Structures - Linked List',
-  'Operating Systems',
-  'DBMS & Normalization',
-  'Computer Networks',
-  'Indian History',
-  'World History',
+  { label: 'Data Structures — Linked List', subject: 'Data Structures', topic: 'Linked List' },
+  { label: 'Operating Systems — Deadlocks', subject: 'Operating Systems', topic: 'Deadlocks & Scheduling' },
+  { label: 'DBMS — Normalization', subject: 'DBMS', topic: 'Normalization & SQL' },
+  { label: 'Computer Networks — TCP/IP', subject: 'Computer Networks', topic: 'TCP/IP & OSI Model' },
+  { label: 'Indian History — Gupta Empire', subject: 'Indian History', topic: 'Gupta Empire' },
+  { label: 'World History — Revolutions', subject: 'World History', topic: 'French Revolution' },
 ];
 
 const DIFFICULTY_OPTIONS = [
@@ -31,7 +31,8 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
   const [formData, setFormData] = useState({
     title: '',
     duration: 60,
-    subject: 'Data Structures - Linked List',
+    subject: 'Data Structures',
+    topic: 'Linked List',
     num_questions: 10,
     difficulty_level: 'advanced',
     start_time: '',
@@ -50,7 +51,8 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
       setFormData({
         title: '',
         duration: 60,
-        subject: 'Data Structures - Linked List',
+        subject: 'Data Structures',
+        topic: 'Linked List',
         num_questions: 10,
         difficulty_level: 'advanced',
         start_time: formatDatetimeLocal(now),
@@ -65,8 +67,9 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
   const handleGenerateQuestions = async () => {
     setModalError('');
     const subj = formData.subject.trim();
+    const top = (formData.topic || '').trim();
     if (subj.length < 2) {
-      setModalError('Please enter a Subject / Topic before generating questions.');
+      setModalError('Please enter a Subject before generating questions.');
       return;
     }
 
@@ -75,6 +78,7 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
     try {
       const res = await examService.generateQuestions({
         subject: subj,
+        topic: top,
         num_questions: count,
         difficulty_level: formData.difficulty_level,
       });
@@ -159,6 +163,7 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
       title: trimmedTitle,
       duration: durationNum,
       subject: formData.subject.trim() || 'General Computer Science',
+      topic: (formData.topic || '').trim() || undefined,
       num_questions: sanitizedQuestions.length > 0
         ? sanitizedQuestions.length
         : Math.max(1, Math.min(50, parseInt(formData.num_questions, 10) || 10)),
@@ -214,7 +219,7 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
       )}
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem' }}>
+        <div className="builder-top-grid">
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label className="form-label" htmlFor="builder_title">
               Examination Title <span style={{ color: 'var(--danger)' }}>*</span>
@@ -249,7 +254,7 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
           </div>
         </div>
 
-        {/* Multi-Subject + Count + Paper Level */}
+        {/* Multi-Subject + Topic + Count + Paper Level */}
         <div
           style={{
             padding: '1rem',
@@ -261,41 +266,68 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
             gap: '0.9rem',
           }}
         >
-          <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" htmlFor="builder_subject">
-              Subject / Topic
-            </label>
-            <input
-              id="builder_subject"
-              type="text"
-              placeholder="e.g. DSA – Linked Lists, World History, Operating Systems, DBMS"
-              value={formData.subject}
-              onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-              className="form-control"
-            />
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.45rem' }}>
-              {SUBJECT_EXAMPLES.map((example) => (
-                <button
-                  key={example}
-                  type="button"
-                  onClick={() => setFormData({ ...formData, subject: example })}
-                  style={{
-                    fontSize: '0.72rem',
-                    padding: '0.18rem 0.55rem',
-                    borderRadius: '9999px',
-                    border: '1px solid #CBD5E1',
-                    background: formData.subject === example ? '#CCFBF1' : '#FFFFFF',
-                    color: formData.subject === example ? '#0F766E' : '#475569',
-                    fontWeight: 600,
-                  }}
-                >
-                  {example}
-                </button>
-              ))}
+          <div className="builder-two-col">
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="builder_subject">
+                Subject <span style={{ color: 'var(--danger)' }}>*</span>
+              </label>
+              <input
+                id="builder_subject"
+                type="text"
+                placeholder="e.g. Data Structures, Indian History, Physics"
+                value={formData.subject}
+                onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                className="form-control"
+              />
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="builder_topic">
+                Specific Topic <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>(Optional)</span>
+              </label>
+              <input
+                id="builder_topic"
+                type="text"
+                placeholder="e.g. Linked List, Gupta Empire, Thermodynamics"
+                value={formData.topic}
+                onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
+                className="form-control"
+              />
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+            {SUBJECT_EXAMPLES.map((example) => {
+              const isSelected =
+                formData.subject === example.subject && formData.topic === example.topic;
+              return (
+                <button
+                  key={example.label}
+                  type="button"
+                  onClick={() =>
+                    setFormData({
+                      ...formData,
+                      subject: example.subject,
+                      topic: example.topic,
+                    })
+                  }
+                  style={{
+                    fontSize: '0.72rem',
+                    padding: '0.2rem 0.6rem',
+                    borderRadius: '9999px',
+                    border: isSelected ? '1px solid #0284C7' : '1px solid #CBD5E1',
+                    background: isSelected ? '#E0F2FE' : '#FFFFFF',
+                    color: isSelected ? '#0369A1' : '#475569',
+                    fontWeight: 600,
+                  }}
+                >
+                  {example.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="builder-two-col">
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label" htmlFor="builder_num_questions">
                 Number of Questions (1–50)
