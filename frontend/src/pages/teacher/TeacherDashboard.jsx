@@ -37,14 +37,29 @@ const WorkstationTileVideo = ({ stream }) => {
   const videoRef = useRef(null);
 
   useEffect(() => {
-    if (videoRef.current) {
-      if (stream && videoRef.current.srcObject !== stream) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play().catch(() => {});
-      } else if (!stream) {
-        videoRef.current.srcObject = null;
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+
+    if (stream) {
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      if (videoEl.srcObject !== stream) {
+        videoEl.srcObject = stream;
       }
+      videoEl.play().catch(() => {});
+
+      const handleTrackUnmute = () => {
+        videoEl.play().catch(() => {});
+      };
+      const videoTracks = typeof stream.getVideoTracks === 'function' ? stream.getVideoTracks() : [];
+      videoTracks.forEach((track) => track.addEventListener('unmute', handleTrackUnmute));
+
+      return () => {
+        videoTracks.forEach((track) => track.removeEventListener('unmute', handleTrackUnmute));
+      };
     }
+
+    videoEl.srcObject = null;
   }, [stream]);
 
   return (
@@ -53,7 +68,9 @@ const WorkstationTileVideo = ({ stream }) => {
       autoPlay
       playsInline
       muted
-      style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#0f172a' }}
+      onLoadedMetadata={(e) => e.currentTarget.play().catch(() => {})}
+      onCanPlay={(e) => e.currentTarget.play().catch(() => {})}
+      style={{ width: '100%', height: '100%', display: 'block', objectFit: 'contain', background: '#0f172a' }}
     />
   );
 };

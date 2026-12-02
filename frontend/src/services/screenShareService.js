@@ -12,19 +12,44 @@ import { getWsBaseUrl } from './api';
 
 const DEFAULT_STUN_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun.relay.metered.ca:80' },
+];
+
+const DEFAULT_TURN_SERVERS = [
+  {
+    urls: 'turn:openrelay.metered.ca:80',
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
+  {
+    urls: 'turn:openrelay.metered.ca:443',
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
+  {
+    urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+    username: 'openrelayproject',
+    credential: 'openrelayproject',
+  },
 ];
 
 export const getRtcConfig = () => {
   const rawStun = import.meta.env?.VITE_STUN_URLS || '';
-  const stunUrls = rawStun
+  const envStunUrls = rawStun
     .split(',')
     .map((u) => u.trim())
     .filter(Boolean);
 
-  const iceServers = stunUrls.length > 0
-    ? stunUrls.map((urls) => ({ urls }))
-    : DEFAULT_STUN_SERVERS.map((entry) => ({ ...entry }));
+  const stunSet = new Set([
+    ...DEFAULT_STUN_SERVERS.map((s) => s.urls),
+    ...envStunUrls,
+  ]);
+  const iceServers = Array.from(stunSet).map((urls) => ({ urls }));
+
+  // Always include OpenRelay TURN servers so mobile 4G/5G and symmetric NAT peers connect
+  DEFAULT_TURN_SERVERS.forEach((turnEntry) => {
+    iceServers.push({ ...turnEntry });
+  });
 
   const rawTurn = import.meta.env?.VITE_TURN_URL || '';
   const turnUrls = rawTurn
@@ -173,14 +198,22 @@ class ScreenShareManager {
           try {
             const data = JSON.parse(event.data);
             if (data?.type === 'signaling_ready') {
-              // Immediately dispatch offers for any active streams
-              if (this.localScreenStream && !this.initialScreenOfferSent) {
-                this.initialScreenOfferSent = true;
-                await this.renegotiateOffer();
+              // Dispatch offers for any active streams once WebSocket signaling is ready
+              if (this.localScreenStream && this.screenPeerConnection) {
+                if (!this.initialScreenOfferSent) {
+                  this.initialScreenOfferSent = true;
+                  await this.renegotiateOffer();
+                } else if (this.screenPeerConnection.connectionState !== 'connected') {
+                  await this.renegotiateOffer({ iceRestart: true });
+                }
               }
-              if (this.localCameraStream && !this.initialCameraOfferSent) {
-                this.initialCameraOfferSent = true;
-                await this.renegotiateCameraOffer();
+              if (this.localCameraStream && this.cameraPeerConnection) {
+                if (!this.initialCameraOfferSent) {
+                  this.initialCameraOfferSent = true;
+                  await this.renegotiateCameraOffer();
+                } else if (this.cameraPeerConnection.connectionState !== 'connected') {
+                  await this.renegotiateCameraOffer({ iceRestart: true });
+                }
               }
             } else {
               await this.handleTeacherSignal(data);
@@ -710,9 +743,39 @@ class ScreenShareManager {
 
       pc.ontrack = (event) => {
         if (!isSubscribed) return;
-        if (event.streams && event.streams[0]) {
-          if (onStream) onStream(event.streams[0], sId, streamType);
+        const remoteStream = (event.streams && event.streams[0])
+          ? event.streams[0]
+          : (event.track ? new MediaStream([event.track]) : null);
+
+        if (remoteStream) {
+          if (onStream) onStream(remoteStream, sId, streamType);
           if (onStatusChange) onStatusChange('active', sId, streamType);
+
+          // Ensure remote <video> elements begin playback immediately on mobile and desktop browsers
+          const triggerVideoPlay = () => {
+            if (typeof document === 'undefined') return;
+            document.querySelectorAll('video').forEach((videoEl) => {
+              if (videoEl.srcObject === remoteStream) {
+                videoEl.muted = true;
+                videoEl.playsInline = true;
+                videoEl.play().catch(() => {});
+              }
+            });
+          };
+
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(triggerVideoPlay);
+          } else {
+            setTimeout(triggerVideoPlay, 0);
+          }
+
+          if (event.track) {
+            event.track.onunmute = () => {
+              if (!isSubscribed) return;
+              if (onStream) onStream(remoteStream, sId, streamType);
+              triggerVideoPlay();
+            };
+          }
         }
       };
 

@@ -37,14 +37,29 @@ const WorkstationTileVideo = ({ stream }) => {
   const videoRef = useRef(null);
 
   useEffect(() => {
-    if (videoRef.current) {
-      if (stream && videoRef.current.srcObject !== stream) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play().catch(() => {});
-      } else if (!stream) {
-        videoRef.current.srcObject = null;
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+
+    if (stream) {
+      videoEl.muted = true;
+      videoEl.playsInline = true;
+      if (videoEl.srcObject !== stream) {
+        videoEl.srcObject = stream;
       }
+      videoEl.play().catch(() => {});
+
+      const handleTrackUnmute = () => {
+        videoEl.play().catch(() => {});
+      };
+      const videoTracks = typeof stream.getVideoTracks === 'function' ? stream.getVideoTracks() : [];
+      videoTracks.forEach((track) => track.addEventListener('unmute', handleTrackUnmute));
+
+      return () => {
+        videoTracks.forEach((track) => track.removeEventListener('unmute', handleTrackUnmute));
+      };
     }
+
+    videoEl.srcObject = null;
   }, [stream]);
 
   return (
@@ -53,7 +68,9 @@ const WorkstationTileVideo = ({ stream }) => {
       autoPlay
       playsInline
       muted
-      style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#0f172a' }}
+      onLoadedMetadata={(e) => e.currentTarget.play().catch(() => {})}
+      onCanPlay={(e) => e.currentTarget.play().catch(() => {})}
+      style={{ width: '100%', height: '100%', display: 'block', objectFit: 'contain', background: '#0f172a' }}
     />
   );
 };
@@ -469,8 +486,10 @@ export const LiveMonitoringPage = () => {
   );
 
   // Compute currently focused screen and camera streams based on selected student or active feeds
-  const focusedScreen = (displayStudentId ? (studentStreams[displayStudentId] || studentStreams[sharingStudent?.student_identifier]) : null) || screenStream;
-  const focusedCamera = (displayStudentId ? (cameraStreams[displayStudentId] || cameraStreams[sharingStudent?.student_identifier]) : null) || (sharingStudentId ? cameraStreams[sharingStudentId] : null);
+  const focusedScreen = selectedStudentId
+    ? (studentStreams[selectedStudentId] || (sharingStudent ? studentStreams[sharingStudent.student_identifier] : null))
+    : (displayStudentId ? (studentStreams[displayStudentId] || studentStreams[sharingStudent?.student_identifier]) : null) || screenStream;
+  const focusedCamera = (displayStudentId ? (cameraStreams[displayStudentId] || cameraStreams[sharingStudent?.student_identifier]) : null) || (!selectedStudentId && sharingStudentId ? cameraStreams[sharingStudentId] : null);
   const focusedStream = focusedScreen || focusedCamera;
 
   // Filter students by search term
@@ -835,7 +854,7 @@ export const LiveMonitoringPage = () => {
                       {/* Top Workstation Display Tile (Google Meet Tile) */}
                       <div className="workstation-preview-box">
                         {hasScreen && hasCamera ? (
-                          <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                          <div style={{ width: '100%', height: '100%', flex: 1, minHeight: 0, position: 'relative' }}>
                             <WorkstationTileVideo stream={thisScreen} />
 
                             {/* Live Screen Badge Top-Left */}
@@ -853,7 +872,7 @@ export const LiveMonitoringPage = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.25rem',
-                                zIndex: 1,
+                                zIndex: 2,
                               }}
                             >
                               <span className="status-dot online" style={{ width: '6px', height: '6px' }} />
@@ -873,7 +892,7 @@ export const LiveMonitoringPage = () => {
                                 border: '1.5px solid #ffffff',
                                 boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.5)',
                                 background: '#000000',
-                                zIndex: 2,
+                                zIndex: 3,
                               }}
                             >
                               <WorkstationTileVideo stream={thisCamera} />
@@ -895,7 +914,7 @@ export const LiveMonitoringPage = () => {
                             </div>
                           </div>
                         ) : hasCamera && !hasScreen ? (
-                          <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                          <div style={{ width: '100%', height: '100%', flex: 1, minHeight: 0, position: 'relative' }}>
                             <WorkstationTileVideo stream={thisCamera} />
 
                             <div
@@ -912,6 +931,7 @@ export const LiveMonitoringPage = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.25rem',
+                                zIndex: 2,
                               }}
                             >
                               <Video size={10} />
@@ -928,13 +948,14 @@ export const LiveMonitoringPage = () => {
                                 background: 'rgba(0, 0, 0, 0.6)',
                                 color: '#cbd5e1',
                                 fontSize: '0.62rem',
+                                zIndex: 2,
                               }}
                             >
                               Screen Not Shared
                             </div>
                           </div>
                         ) : hasScreen && !hasCamera ? (
-                          <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+                          <div style={{ width: '100%', height: '100%', flex: 1, minHeight: 0, position: 'relative' }}>
                             <WorkstationTileVideo stream={thisScreen} />
 
                             <div
@@ -951,6 +972,7 @@ export const LiveMonitoringPage = () => {
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.25rem',
+                                zIndex: 2,
                               }}
                             >
                               <span className="status-dot online" style={{ width: '6px', height: '6px' }} />
