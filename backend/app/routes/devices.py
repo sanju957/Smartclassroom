@@ -8,6 +8,10 @@ from pymongo import ReturnDocument
 
 from app.database.connection import db_manager
 from app.models.device import Device
+from app.routes.exams import (
+    _ensure_exam_open_for_students,
+    sync_scheduled_exam_status,
+)
 from app.schemas.device import (
     DeviceConnectRequest,
     DeviceResponse,
@@ -63,6 +67,9 @@ async def register_device(payload: DeviceConnectRequest):
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Exam not found. Cannot register device for non-existent exam.",
             )
+
+    exam_doc = await sync_scheduled_exam_status(db, exam_doc)
+    _ensure_exam_open_for_students(exam_doc)
 
     canonical_exam_id = str(exam_doc["_id"])
 

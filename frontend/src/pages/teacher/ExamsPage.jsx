@@ -18,9 +18,11 @@ import {
   AlertCircle,
   X,
   BarChart2,
+  Trash2,
 } from 'lucide-react';
 import examService from '../../services/examService';
 import StatusBadge from '../../components/common/StatusBadge';
+import Modal from '../../components/common/Modal';
 import ExamBuilderModal from '../../components/teacher/ExamBuilderModal';
 import AnswerKeyModal from '../../components/teacher/AnswerKeyModal';
 
@@ -43,9 +45,12 @@ export const ExamsPage = () => {
   const [copiedCode, setCopiedCode] = useState(null);
   const [copiedLink, setCopiedLink] = useState(null);
 
-  // Modals
+  // Modals & action states
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [answerKeyExamId, setAnswerKeyExamId] = useState(null);
+  const [startingId, setStartingId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const fetchExams = async () => {
     setLoading(true);
@@ -89,6 +94,37 @@ export const ExamsPage = () => {
       setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err) {
       alert(`Status transition failed: ${err.problem?.detail || err.message}`);
+    }
+  };
+
+  const handleStartNow = async (examId) => {
+    setStartingId(examId);
+    try {
+      await examService.startExam(examId);
+      setSuccessMessage('Examination started immediately and is now active for students.');
+      setTimeout(() => setSuccessMessage(''), 4500);
+      await fetchExams();
+    } catch (err) {
+      setError(err.problem?.detail || err.message || 'Failed to start examination.');
+    } finally {
+      setStartingId(null);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget?.id) return;
+    setIsDeleting(true);
+    try {
+      await examService.deleteExam(deleteTarget.id);
+      setExams((prev) => prev.filter((e) => (e.id || e._id) !== deleteTarget.id));
+      setSuccessMessage(`Examination "${deleteTarget.title}" and all associated records were deleted.`);
+      setTimeout(() => setSuccessMessage(''), 4500);
+      setDeleteTarget(null);
+    } catch (err) {
+      setError(err.problem?.detail || err.message || 'Failed to delete examination.');
+      setDeleteTarget(null);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -336,10 +372,12 @@ export const ExamsPage = () => {
                       <FileText size={14} color="var(--primary)" />
                       {qCount} {qCount === 1 ? 'Question' : 'Questions'}
                     </span>
-                    {exam.start_time && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                        <Calendar size={14} color="var(--primary)" />
-                        {new Date(exam.start_time).toLocaleDateString()}
+                    {(exam.scheduled_start || exam.start_time) && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: exam.status === 'scheduled' ? '#B45309' : 'var(--text-muted)', fontWeight: exam.status === 'scheduled' ? 600 : 400 }}>
+                        <Calendar size={14} color={exam.status === 'scheduled' ? '#D97706' : 'var(--primary)'} />
+                        {exam.status === 'scheduled' && exam.scheduled_start
+                          ? `Starts ${new Date(exam.scheduled_start).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`
+                          : new Date(exam.scheduled_start || exam.start_time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                       </span>
                     )}
                   </div>
@@ -397,29 +435,49 @@ export const ExamsPage = () => {
                     </Link>
                   </div>
 
-                  {exam.status === 'scheduled' && (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      onClick={() => handleStatusChange(examId, 'active')}
-                      style={{ background: '#15803D', color: '#FFFFFF', fontSize: '0.74rem', padding: '0.3rem 0.6rem' }}
-                    >
-                      <Play size={12} />
-                      <span>Activate</span>
-                    </button>
-                  )}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                    {exam.status === 'scheduled' && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        disabled={startingId === examId}
+                        onClick={() => handleStartNow(examId)}
+                        style={{ background: '#15803D', color: '#FFFFFF', fontSize: '0.74rem', padding: '0.3rem 0.65rem' }}
+                      >
+                        <Play size={12} />
+                        <span>{startingId === examId ? 'Starting...' : 'Start Now'}</span>
+                      </button>
+                    )}
 
-                  {exam.status === 'active' && (
+                    {exam.status === 'active' && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => handleStatusChange(examId, 'completed')}
+                        style={{ background: '#B45309', color: '#FFFFFF', fontSize: '0.74rem', padding: '0.3rem 0.6rem' }}
+                      >
+                        <Square size={12} />
+                        <span>End</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       className="btn btn-sm"
-                      onClick={() => handleStatusChange(examId, 'completed')}
-                      style={{ background: '#B45309', color: '#FFFFFF', fontSize: '0.74rem', padding: '0.3rem 0.6rem' }}
+                      onClick={() => setDeleteTarget({ id: examId, title: exam.title })}
+                      title="Delete examination"
+                      style={{
+                        background: '#FFFFFF',
+                        color: '#DC2626',
+                        border: '1px solid #FCA5A5',
+                        fontSize: '0.74rem',
+                        padding: '0.3rem 0.6rem',
+                      }}
                     >
-                      <Square size={12} />
-                      <span>End</span>
+                      <Trash2 size={12} />
+                      <span>Delete</span>
                     </button>
-                  )}
+                  </div>
                 </div>
               </div>
             );
@@ -440,6 +498,64 @@ export const ExamsPage = () => {
         onClose={() => setAnswerKeyExamId(null)}
         examId={answerKeyExamId}
       />
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => (!isDeleting ? setDeleteTarget(null) : null)}
+        title="Delete Examination"
+        maxWidth="460px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.75rem',
+              padding: '0.9rem 1rem',
+              borderRadius: '10px',
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#991B1B',
+              fontSize: '0.88rem',
+              lineHeight: 1.5,
+            }}
+          >
+            <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px', color: '#DC2626' }} />
+            <div>
+              <strong>{deleteTarget?.title}</strong>
+              <p style={{ margin: '0.35rem 0 0', color: '#7F1D1D', fontSize: '0.84rem' }}>
+                Delete this examination and all its records? This cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.65rem' }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={isDeleting}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+              style={{
+                background: '#DC2626',
+                color: '#FFFFFF',
+                border: '1px solid #DC2626',
+              }}
+            >
+              <Trash2 size={14} />
+              <span>{isDeleting ? 'Deleting...' : 'Delete Examination'}</span>
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

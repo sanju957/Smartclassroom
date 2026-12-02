@@ -42,6 +42,7 @@ class ExamCreateRequest(BaseModel):
     num_questions: int = Field(default=10, ge=1, le=50)
     difficulty_level: str = Field(default="semester")
     questions: Optional[List[ExamQuestionSchema]] = None
+    scheduled_start: Optional[datetime] = None
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
 
@@ -75,6 +76,7 @@ class ExamResponse(BaseModel):
     num_questions: int = 10
     difficulty_level: str = "semester"
     question_count: int = 0
+    scheduled_start: Optional[datetime] = None
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
     created_at: Optional[datetime] = None

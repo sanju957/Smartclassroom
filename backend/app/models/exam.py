@@ -20,6 +20,7 @@ class Exam(MongoBaseModel):
     num_questions: int = 10
     difficulty_level: str = "semester"
     questions: List[Dict[str, Any]] = Field(default_factory=list)
+    scheduled_start: Optional[datetime] = None
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

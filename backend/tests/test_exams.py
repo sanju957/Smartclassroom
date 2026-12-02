@@ -51,7 +51,7 @@ def test_create_exam_success():
         data = response.json()
         assert data["title"] == "Mathematics 101 Midterm"
         assert data["duration"] == 60
-        assert data["status"] == "scheduled"
+        assert data["status"] == "active"
         assert data["teacher_id"] == teacher_id
         assert "id" in data
 
@@ -128,8 +128,14 @@ def test_update_exam_status():
         headers_owner, _ = get_authenticated_teacher_client(client, "Prof. Tester")
         headers_other, _ = get_authenticated_teacher_client(client, "Prof. Intruder")
 
-        # Create exam
-        create_res = client.post("/exams", json={"title": "Data Structures", "duration": 60}, headers=headers_owner)
+        # Create exam with future scheduled_start so it begins in 'scheduled' status
+        from datetime import datetime, timedelta, timezone
+        future_iso = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+        create_res = client.post(
+            "/exams",
+            json={"title": "Data Structures", "duration": 60, "scheduled_start": future_iso},
+            headers=headers_owner,
+        )
         exam_id = create_res.json()["id"]
         assert create_res.json()["status"] == "scheduled"
 
@@ -367,5 +373,93 @@ def test_strict_subject_topic_isolation():
         assert create_res.status_code == 201, create_res.text
         assert create_res.json()["subject"] == "Data Structures"
         assert create_res.json()["topic"] == "Linked List"
+
+
+def test_scheduled_exam_start_and_delete():
+    """Verify scheduled_start gating, teacher Start Now endpoint, past auto-activation, and cascading DELETE."""
+    from datetime import datetime, timedelta, timezone
+
+    with TestClient(app) as client:
+        headers_owner, _ = get_authenticated_teacher_client(client, "Prof. Scheduler")
+        headers_other, _ = get_authenticated_teacher_client(client, "Prof. Intruder")
+
+        # 1. Create exam scheduled 1 hour in the future -> status == 'scheduled'
+        future_iso = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+        sched_res = client.post(
+            "/exams",
+            json={
+                "title": "Future Proctored Midterm",
+                "duration": 60,
+                "scheduled_start": future_iso,
+            },
+            headers=headers_owner,
+        )
+        assert sched_res.status_code == 201, sched_res.text
+        sched_data = sched_res.json()
+        exam_id = sched_data["id"]
+        exam_code = sched_data["exam_code"]
+        assert sched_data["status"] == "scheduled"
+        assert sched_data["scheduled_start"] is not None
+
+        # 2. Student lookup & registration blocked before scheduled_start
+        lookup_early = client.get(f"/exams/code/{exam_code}")
+        assert lookup_early.status_code == 403
+        assert "scheduled to start at" in lookup_early.json()["detail"].lower()
+
+        join_early = client.post(
+            "/devices/register",
+            json={
+                "student_name": "Early Bird",
+                "student_identifier": "CS099",
+                "device_name": "Chrome",
+                "exam_code": exam_code,
+            },
+        )
+        assert join_early.status_code == 403
+        assert "scheduled to start at" in join_early.json()["detail"].lower()
+
+        # 3. Other teacher cannot start or delete
+        assert client.post(f"/api/exams/{exam_id}/start", headers=headers_other).status_code == 403
+        assert client.delete(f"/api/exams/{exam_id}", headers=headers_other).status_code == 403
+
+        # 4. Owner starts exam immediately via POST /api/exams/{id}/start -> status == 'active'
+        start_res = client.post(f"/api/exams/{exam_id}/start", headers=headers_owner)
+        assert start_res.status_code == 200, start_res.text
+        assert start_res.json()["status"] == "active"
+
+        # 5. Student can now join and submit
+        join_now = client.post(
+            "/devices/register",
+            json={
+                "student_name": "Ready Student",
+                "student_identifier": "CS100",
+                "device_name": "Chrome",
+                "exam_code": exam_code,
+            },
+        )
+        assert join_now.status_code == 201, join_now.text
+        sub_res = client.post(
+            f"/api/exams/{exam_id}/submit",
+            json={"student_name": "Ready Student", "usn": "CS100", "answers": {}},
+        )
+        assert sub_res.status_code == 200
+
+        # 6. Past scheduled_start auto-activates on creation/fetch
+        past_iso = (datetime.now(timezone.utc) - timedelta(minutes=15)).isoformat()
+        past_res = client.post(
+            "/exams",
+            json={"title": "Already Started Exam", "duration": 45, "scheduled_start": past_iso},
+            headers=headers_owner,
+        )
+        assert past_res.status_code == 201
+        assert past_res.json()["status"] == "active"
+
+        # 7. Owner deletes exam & associated records -> 200 and then 404
+        del_res = client.delete(f"/api/exams/{exam_id}", headers=headers_owner)
+        assert del_res.status_code == 200, del_res.text
+        assert del_res.json() == {"status": "deleted", "exam_id": exam_id}
+        assert client.get(f"/exams/{exam_id}", headers=headers_owner).status_code == 404
+        assert client.get(f"/exams/code/{exam_code}").status_code == 404
+
 
 

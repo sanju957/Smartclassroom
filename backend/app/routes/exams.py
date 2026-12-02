@@ -36,6 +36,55 @@ EXAM_CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"]
 
 
+def _to_utc(dt) -> Optional[datetime]:
+    """Normalize a datetime object or ISO-8601 string to timezone-aware UTC datetime."""
+    if not dt:
+        return None
+    if isinstance(dt, str):
+        cleaned = dt.strip()
+        if not cleaned:
+            return None
+        if cleaned.endswith("Z"):
+            cleaned = cleaned[:-1] + "+00:00"
+        dt = datetime.fromisoformat(cleaned)
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _format_scheduled_time(dt) -> str:
+    """Format scheduled UTC start datetime clearly for student-facing messages."""
+    utc_dt = _to_utc(dt)
+    return utc_dt.strftime("%b %d, %Y at %I:%M %p UTC") if utc_dt else ""
+
+
+async def sync_scheduled_exam_status(db, exam_doc: dict) -> dict:
+    """Auto-activate a scheduled exam once its scheduled_start time has arrived."""
+    if not exam_doc:
+        return exam_doc
+    if exam_doc.get("status") == "scheduled" and exam_doc.get("scheduled_start"):
+        sched_dt = _to_utc(exam_doc["scheduled_start"])
+        if sched_dt and sched_dt <= datetime.now(timezone.utc):
+            await db["exams"].update_one(
+                {"_id": exam_doc["_id"]},
+                {"$set": {"status": "active"}},
+            )
+            exam_doc["status"] = "active"
+    return exam_doc
+
+
+def _ensure_exam_open_for_students(exam_doc: dict) -> None:
+    """Raise 403 Forbidden if a scheduled exam's scheduled_start time is still in the future."""
+    if exam_doc and exam_doc.get("status") == "scheduled" and exam_doc.get("scheduled_start"):
+        sched_dt = _to_utc(exam_doc["scheduled_start"])
+        if sched_dt and sched_dt > datetime.now(timezone.utc):
+            formatted_time = _format_scheduled_time(sched_dt)
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"This examination is scheduled to start at {formatted_time}. Please join at the scheduled time.",
+            )
+
+
 def _build_exam_response(exam_obj, exam_id: Optional[str] = None, code: Optional[str] = None) -> ExamResponse:
     """Construct ExamResponse consistently from either an Exam model or Mongo document."""
     if isinstance(exam_obj, dict):
@@ -52,6 +101,7 @@ def _build_exam_response(exam_obj, exam_id: Optional[str] = None, code: Optional
             num_questions=exam_obj.get("num_questions") or (len(questions) if questions else 10),
             difficulty_level=exam_obj.get("difficulty_level") or "semester",
             question_count=len(questions),
+            scheduled_start=exam_obj.get("scheduled_start"),
             start_time=exam_obj.get("start_time"),
             end_time=exam_obj.get("end_time"),
             created_at=exam_obj.get("created_at"),
@@ -69,6 +119,7 @@ def _build_exam_response(exam_obj, exam_id: Optional[str] = None, code: Optional
         num_questions=exam_obj.num_questions or 10,
         difficulty_level=exam_obj.difficulty_level or "semester",
         question_count=len(questions),
+        scheduled_start=exam_obj.scheduled_start,
         start_time=exam_obj.start_time,
         end_time=exam_obj.end_time,
         created_at=exam_obj.created_at,
@@ -185,18 +236,23 @@ async def create_exam(
 
     stored_questions = [q.model_dump() for q in payload.questions] if payload.questions else []
 
+    now_utc = datetime.now(timezone.utc)
+    sched_start_dt = _to_utc(payload.scheduled_start) if payload.scheduled_start else None
+    initial_status = "scheduled" if (sched_start_dt and sched_start_dt > now_utc) else "active"
+
     # Initialize Exam model
     exam = Exam(
         title=payload.title.strip(),
         duration=payload.duration,
         teacher_id=current_teacher.id,
-        status="scheduled",
+        status=initial_status,
         exam_code=exam_code,
         subject=(payload.subject or "General Computer Science").strip(),
         topic=payload.topic.strip() if payload.topic and payload.topic.strip() else None,
         num_questions=payload.num_questions or (len(stored_questions) if stored_questions else 10),
         difficulty_level=normalized_diff,
         questions=stored_questions,
+        scheduled_start=sched_start_dt,
         start_time=payload.start_time,
         end_time=payload.end_time,
     )
@@ -254,6 +310,7 @@ async def list_exams(
     cursor = db["exams"].find({"teacher_id": current_teacher.id}).sort("created_at", -1).skip(skip).limit(limit)
     exams = []
     async for doc in cursor:
+        doc = await sync_scheduled_exam_status(db, doc)
         code = doc.get("exam_code")
         if not code:
             code = await generate_unique_exam_code(db)
@@ -265,6 +322,11 @@ async def list_exams(
 
 
 @router.get(
+    "/code/{exam_code}",
+    status_code=status.HTTP_200_OK,
+    summary="Look up exam details by student exam code",
+)
+@api_router.get(
     "/code/{exam_code}",
     status_code=status.HTTP_200_OK,
     summary="Look up exam details by student exam code",
@@ -286,6 +348,9 @@ async def get_exam_by_code(exam_code: str):
             detail="Invalid Exam Code. Please check the code provided by your instructor.",
         )
 
+    doc = await sync_scheduled_exam_status(db, doc)
+    _ensure_exam_open_for_students(doc)
+
     return {
         "exam_id": str(doc["_id"]),
         "exam_code": doc.get("exam_code", code),
@@ -294,7 +359,8 @@ async def get_exam_by_code(exam_code: str):
         "topic": doc.get("topic"),
         "difficulty_level": doc.get("difficulty_level") or "semester",
         "num_questions": doc.get("num_questions") or len(doc.get("questions") or []),
-        "status": doc.get("status", "scheduled"),
+        "status": doc.get("status", "active"),
+        "scheduled_start": doc.get("scheduled_start"),
         "duration": doc.get("duration", 60),
         "questions": _sanitize_questions_for_student(doc.get("questions") or []),
     }
@@ -327,6 +393,9 @@ async def get_student_exam_paper(exam_id: str):
             detail="Exam not found",
         )
 
+    exam_doc = await sync_scheduled_exam_status(db, exam_doc)
+    _ensure_exam_open_for_students(exam_doc)
+
     questions = exam_doc.get("questions") or []
     return {
         "exam_id": str(exam_doc["_id"]),
@@ -336,7 +405,8 @@ async def get_student_exam_paper(exam_id: str):
         "topic": exam_doc.get("topic"),
         "difficulty_level": exam_doc.get("difficulty_level") or "semester",
         "duration": exam_doc.get("duration", 60),
-        "status": exam_doc.get("status", "scheduled"),
+        "status": exam_doc.get("status", "active"),
+        "scheduled_start": exam_doc.get("scheduled_start"),
         "questions": _sanitize_questions_for_student(questions),
     }
 
@@ -617,18 +687,143 @@ async def get_exam(
         )
 
     # Check that exam belongs to the authenticated teacher
-    if exam_doc["teacher_id"] != current_teacher.id:
+    owner_id = exam_doc.get("teacher_id") or exam_doc.get("created_by")
+    if owner_id and owner_id != current_teacher.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have access to this exam",
         )
 
+    exam_doc = await sync_scheduled_exam_status(db, exam_doc)
     code = exam_doc.get("exam_code")
     if not code:
         code = await generate_unique_exam_code(db)
         await db["exams"].update_one({"_id": exam_doc["_id"]}, {"$set": {"exam_code": code}})
 
     return _build_exam_response(exam_doc, code=code)
+
+
+@router.post(
+    "/{exam_id}/start",
+    response_model=ExamResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Start a scheduled examination immediately",
+)
+@router.patch(
+    "/{exam_id}/start",
+    response_model=ExamResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Start a scheduled examination immediately",
+)
+@api_router.post(
+    "/{exam_id}/start",
+    response_model=ExamResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Start a scheduled examination immediately",
+)
+@api_router.patch(
+    "/{exam_id}/start",
+    response_model=ExamResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Start a scheduled examination immediately",
+)
+async def start_exam(
+    exam_id: str,
+    current_teacher: TeacherResponse = Depends(get_current_teacher),
+):
+    """Immediately transition a scheduled examination to active status."""
+    db = db_manager.get_database()
+    if db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service is unavailable",
+        )
+
+    oid = parse_object_id(exam_id)
+    exam_doc = await db["exams"].find_one({"_id": oid})
+    if not exam_doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Exam not found",
+        )
+
+    owner_id = exam_doc.get("teacher_id") or exam_doc.get("created_by")
+    if owner_id and owner_id != current_teacher.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to modify this exam",
+        )
+
+    await db["exams"].update_one(
+        {"_id": oid},
+        {"$set": {"status": "active"}},
+    )
+    exam_doc["status"] = "active"
+
+    logger.info("Exam started immediately: %s (Teacher: %s)", exam_id, current_teacher.id)
+
+    await ws_manager.broadcast_to_exam(
+        exam_id,
+        {
+            "event": "exam_status_updated",
+            "data": {
+                "id": str(exam_doc["_id"]),
+                "title": exam_doc["title"],
+                "status": "active",
+            },
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+
+    return _build_exam_response(exam_doc)
+
+
+@router.delete(
+    "/{exam_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Delete an examination and its associated records",
+)
+@api_router.delete(
+    "/{exam_id}",
+    status_code=status.HTTP_200_OK,
+    summary="Delete an examination and its associated records",
+)
+async def delete_exam(
+    exam_id: str,
+    current_teacher: TeacherResponse = Depends(get_current_teacher),
+):
+    """Delete an exam owned by the teacher along with submissions, devices, events, and alerts."""
+    db = db_manager.get_database()
+    if db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service is unavailable",
+        )
+
+    oid = parse_object_id(exam_id)
+    exam_doc = await db["exams"].find_one({"_id": oid})
+    if not exam_doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Exam not found",
+        )
+
+    owner_id = exam_doc.get("teacher_id") or exam_doc.get("created_by")
+    if owner_id and owner_id != current_teacher.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to delete this exam",
+        )
+
+    await db["exams"].delete_one({"_id": oid})
+    await db["exam_submissions"].delete_many({"exam_id": exam_id})
+    await db["devices"].delete_many({"exam_id": exam_id})
+    await db["events"].delete_many({"exam_id": exam_id})
+    await db["alerts"].delete_many({"exam_id": exam_id})
+
+    logger.info("Exam and associated records deleted: %s (Teacher: %s)", exam_id, current_teacher.id)
+
+    return {"status": "deleted", "exam_id": exam_id}
 
 
 

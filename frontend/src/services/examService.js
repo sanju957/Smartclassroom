@@ -42,6 +42,14 @@ export const examService = {
     return api.patch(`/exams/${examId}/status`, { status });
   },
 
+  async startExam(examId) {
+    return api.post(`/api/exams/${examId}/start`, {});
+  },
+
+  async deleteExam(examId) {
+    return api.delete(`/api/exams/${examId}`);
+  },
+
   async listExamStudents(examId, skip = 0, limit = 200) {
     return api.get(`/exams/${examId}/students?skip=${skip}&limit=${limit}`);
   },

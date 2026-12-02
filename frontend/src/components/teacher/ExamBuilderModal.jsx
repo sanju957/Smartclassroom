@@ -35,7 +35,7 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
     topic: 'Linked List',
     num_questions: 10,
     difficulty_level: 'advanced',
-    start_time: '',
+    scheduled_start: '',
     end_time: '',
   });
   const [questions, setQuestions] = useState([]);
@@ -46,8 +46,6 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
 
   useEffect(() => {
     if (isOpen) {
-      const now = new Date();
-      const end = new Date(now.getTime() + 60 * 60 * 1000);
       setFormData({
         title: '',
         duration: 60,
@@ -55,8 +53,8 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
         topic: 'Linked List',
         num_questions: 10,
         difficulty_level: 'advanced',
-        start_time: formatDatetimeLocal(now),
-        end_time: formatDatetimeLocal(end),
+        scheduled_start: '',
+        end_time: '',
       });
       setQuestions([]);
       setGeneratorSource('');
@@ -141,13 +139,23 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
       return;
     }
 
-    if (formData.start_time && formData.end_time) {
-      const start = new Date(formData.start_time);
+    if (formData.scheduled_start && formData.end_time) {
+      const start = new Date(formData.scheduled_start);
       const end = new Date(formData.end_time);
       if (end <= start) {
-        setModalError('End time must be later than start time.');
+        setModalError('End time must be later than scheduled start time.');
         return;
       }
+    }
+
+    let scheduledStartIso = null;
+    if (formData.scheduled_start) {
+      const parsedSched = new Date(formData.scheduled_start);
+      if (isNaN(parsedSched.getTime())) {
+        setModalError('Please provide a valid Schedule Start Date & Time.');
+        return;
+      }
+      scheduledStartIso = parsedSched.toISOString();
     }
 
     const sanitizedQuestions = questions
@@ -169,11 +177,11 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
         : Math.max(1, Math.min(50, parseInt(formData.num_questions, 10) || 10)),
       difficulty_level: formData.difficulty_level,
       questions: sanitizedQuestions,
+      scheduled_start: scheduledStartIso,
     };
 
-    if (formData.start_time) {
-      const s = new Date(formData.start_time);
-      if (!isNaN(s.getTime())) payload.start_time = s.toISOString();
+    if (scheduledStartIso) {
+      payload.start_time = scheduledStartIso;
     }
     if (formData.end_time) {
       const en = new Date(formData.end_time);
@@ -493,23 +501,26 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+        <div className="builder-two-col">
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label" htmlFor="builder_start">
-              Start Time
+            <label className="form-label" htmlFor="builder_scheduled_start">
+              Schedule Start Date &amp; Time <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>(Optional)</span>
             </label>
             <input
-              id="builder_start"
+              id="builder_scheduled_start"
               type="datetime-local"
-              value={formData.start_time}
-              onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
+              value={formData.scheduled_start}
+              onChange={(e) => setFormData({ ...formData, scheduled_start: e.target.value })}
               className="form-control"
             />
+            <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
+              Leave blank to start immediately
+            </span>
           </div>
 
           <div className="form-group" style={{ marginBottom: 0 }}>
             <label className="form-label" htmlFor="builder_end">
-              End Time
+              End Time <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>(Optional)</span>
             </label>
             <input
               id="builder_end"
