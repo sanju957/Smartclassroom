@@ -79,19 +79,22 @@ export const Sidebar = () => {
             style={{
               padding: '0.75rem',
               borderRadius: '8px',
-              background: 'var(--bg-canvas)',
-              border: '1px solid var(--border-color)',
+              background: 'var(--primary-subtle)',
+              border: '1px solid var(--primary-border)',
               display: 'flex',
               flexDirection: 'column',
-              gap: '0.45rem',
+              gap: '0.4rem',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <span className="status-dot online" />
               <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-main)' }}>
-                Proctoring Engine: Online
+                Proctoring Engine Online
               </span>
             </div>
+            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+              WebSocket Hub: Port 8000
+            </span>
             <NavLink
               to="/student/join"
               target="_blank"
@@ -102,9 +105,9 @@ export const Sidebar = () => {
                 textDecoration: 'none',
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.3rem',
-                marginTop: '0.1rem',
-                fontWeight: 500,
+                gap: '0.25rem',
+                marginTop: '0.2rem',
+                fontWeight: 600,
               }}
             >
               Open Student Portal <ExternalLink size={12} />
@@ -177,7 +180,7 @@ export const Sidebar = () => {
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
               <button
                 type="button"
-                className="ui-btn ui-btn-primary ui-btn-md"
+                className="btn btn-primary"
                 onClick={() => setIsSettingsOpen(false)}
               >
                 Close Settings

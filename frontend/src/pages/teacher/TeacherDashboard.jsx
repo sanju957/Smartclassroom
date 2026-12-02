@@ -34,9 +34,6 @@ import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import ExamBuilderModal from '../../components/teacher/ExamBuilderModal';
 import AnswerKeyModal from '../../components/teacher/AnswerKeyModal';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
-import { EmptyState } from '../../components/ui/EmptyState';
 
 // Helper component to reliably attach a student's MediaStream to an isolated video element
 const WorkstationTileVideo = ({ stream }) => {
@@ -454,151 +451,160 @@ export const TeacherDashboard = () => {
   });
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
       {/* Top Welcome & Actions Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 600, color: '#0F172A', lineHeight: 1.25, letterSpacing: '-0.02em', margin: 0 }}>
+          <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.2 }}>
             Welcome, {user?.name || 'Instructor'}
           </h1>
-          <p style={{ color: '#475569', fontSize: '0.88rem', marginTop: '0.25rem', marginBottom: 0 }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
             Classroom overview and real-time examination supervision console.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <Button
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <button
             type="button"
-            variant="secondary"
-            size="md"
+            className="btn btn-secondary"
             onClick={loadDashboardData}
             title="Refresh dashboard data"
-            aria-label="Refresh dashboard data"
           >
             <RefreshCw size={15} />
             <span className="hide-on-mobile">Refresh</span>
-          </Button>
+          </button>
 
-          <Button
+          <button
             type="button"
-            variant="primary"
-            size="md"
+            className="btn btn-primary"
             onClick={() => setIsModalOpen(true)}
           >
             <Plus size={16} />
-            <span>Create Examination</span>
-          </Button>
+            <span>New Examination</span>
+          </button>
         </div>
       </div>
 
       {error && (
         <div
-          role="alert"
           style={{
-            padding: '0.85rem 1rem',
-            borderRadius: '8px',
-            background: '#FEF2F2',
-            color: '#991B1B',
-            fontSize: '0.86rem',
-            border: '1px solid #FECACA',
+            padding: '0.85rem 1.25rem',
+            borderRadius: '6px',
+            background: 'var(--danger-light)',
+            color: 'var(--danger-text)',
+            fontSize: '0.875rem',
+            border: '1px solid #ffcdd2',
           }}
         >
           {error}
         </div>
       )}
 
-      {/* Four Compact Summary Cards */}
-      <div className="stats-grid-4">
+      {/* FOUR COMPACT SUMMARY CARDS (Strict Rule C Requirement) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
+        {/* 1. Active Examinations */}
         <StatCard
           title="Active Examinations"
           value={activeExams}
           icon={Radio}
           description={`${totalExams} total exams in system`}
-          color="#2563EB"
-          bgIcon="#EFF6FF"
+          color="var(--primary)"
+          bgIcon="var(--primary-light)"
         />
 
+        {/* 2. Monitored Students */}
         <StatCard
           title="Monitored Students"
           value={students.length}
           icon={Users}
           description={`${onlineStudents} currently connected`}
-          color="#2563EB"
-          bgIcon="#EFF6FF"
+          color="var(--primary)"
+          bgIcon="var(--primary-light)"
         />
 
+        {/* 3. Connected Workstations */}
         <StatCard
           title="Connected Workstations"
           value={onlineStudents}
           icon={Laptop}
           description="Active device heartbeats"
-          color="#16A34A"
-          bgIcon="#F0FDF4"
+          color="var(--success)"
+          bgIcon="var(--success-light)"
         />
 
+        {/* 4. Unresolved Alerts */}
         <StatCard
           title="Unresolved Alerts"
           value={unresolvedAlerts}
           icon={AlertTriangle}
           description="Pending instructor review"
-          color="#DC2626"
-          bgIcon="#FEF2F2"
-          accent="#DC2626"
+          color="var(--danger)"
+          bgIcon="var(--danger-light)"
         />
       </div>
 
       {/* Main Examination Session Workspace Card */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.85rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <div
               style={{
-                width: '38px',
-                height: '38px',
+                width: '36px',
+                height: '36px',
                 borderRadius: '8px',
-                background: '#EFF6FF',
-                border: '1px solid #BFDBFE',
-                color: '#2563EB',
+                background: 'var(--primary-light)',
+                color: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                flexShrink: 0,
               }}
             >
-              <Monitor size={19} />
+              <Monitor size={20} />
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <h2 style={{ fontSize: '1.08rem', fontWeight: 600, color: '#0F172A', margin: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
                   Active Examination Room
                 </h2>
-                <Badge
-                  variant={connectionStatus === 'connected' ? 'success' : 'danger'}
-                  dotClass={`status-dot ${connectionStatus === 'connected' ? 'online' : 'offline'}`}
+                <div
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.15rem 0.55rem',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    background: connectionStatus === 'connected' ? 'var(--success-light)' : 'var(--danger-light)',
+                    color: connectionStatus === 'connected' ? 'var(--success-text)' : 'var(--danger-text)',
+                  }}
                 >
-                  {connectionStatus === 'connected'
-                    ? 'Live Stream Connected'
-                    : connectionStatus === 'connecting'
-                    ? 'Connecting...'
-                    : 'Channel Standby'}
-                </Badge>
+                  <span className={`status-dot ${connectionStatus === 'connected' ? 'online' : 'offline'}`} />
+                  <span>
+                    {connectionStatus === 'connected'
+                      ? 'Live Stream Connected'
+                      : connectionStatus === 'connecting'
+                      ? 'Connecting...'
+                      : 'Channel Standby'}
+                  </span>
+                </div>
               </div>
-              <span style={{ fontSize: '0.78rem', color: '#475569' }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 Real-time examination streaming from connected student workstations
               </span>
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <label htmlFor="dash_exam_select" style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0F172A', whiteSpace: 'nowrap' }}>
-              Session:
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <label htmlFor="dash_exam_select" style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
+              Select Session:
             </label>
             <select
               id="dash_exam_select"
               value={selectedExamId}
               onChange={(e) => setSelectedExamId(e.target.value)}
               className="form-control"
-              style={{ minWidth: '210px', width: 'auto', fontSize: '0.84rem', height: '36px' }}
+              style={{ minWidth: '220px', fontSize: '0.85rem' }}
             >
               {exams.length === 0 && <option value="">No examinations available</option>}
               {exams.map((exam) => {
@@ -617,74 +623,64 @@ export const TeacherDashboard = () => {
               return (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   {currentExam.exam_code && (
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        background: '#EFF6FF',
-                        height: '36px',
-                        padding: '0 0.65rem',
-                        borderRadius: '8px',
-                        border: '1px solid #BFDBFE',
-                      }}
-                    >
-                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1E40AF' }}>Code:</span>
-                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '0.84rem', color: '#1D4ED8' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#e8f0fe', padding: '0.25rem 0.6rem', borderRadius: '6px', border: '1px solid #c2e7ff' }}>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#174ea6' }}>Code:</span>
+                      <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: '0.85rem', color: '#1a73e8' }}>
                         {currentExam.exam_code}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopyCode(currentExam.exam_code)}
                         title="Copy Exam Code"
-                        aria-label={`Copy exam code ${currentExam.exam_code}`}
-                        className="ui-btn ui-btn-secondary"
-                        style={{ width: '24px', height: '24px', padding: 0, borderRadius: '6px' }}
+                        className="btn btn-secondary btn-icon"
+                        style={{ width: '22px', height: '22px', padding: 0 }}
                       >
-                        {copiedCode ? <Check size={12} color="#16A34A" /> : <Copy size={12} />}
+                        {copiedCode ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
                       </button>
-                      {copiedCode && <span style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: 600 }}>Copied!</span>}
+                      {copiedCode && <span style={{ fontSize: '0.72rem', color: 'var(--success)', fontWeight: 600 }}>Copied!</span>}
                     </div>
                   )}
 
-                  <Button
+                  <button
                     type="button"
-                    variant="secondary"
-                    size="sm"
                     onClick={() => handleCopyJoinLink(currentExam.exam_code)}
                     title="Copy Direct Join Link for Students"
-                    style={{ height: '36px' }}
+                    className="btn btn-secondary btn-sm"
+                    style={{ fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
                   >
-                    {copiedLink ? <Check size={13} color="#16A34A" /> : <Link2 size={13} />}
-                    <span>{copiedLink ? 'Copied Link!' : 'Copy Join Link'}</span>
-                  </Button>
+                    {copiedLink ? <Check size={13} color="var(--success)" /> : <Link2 size={13} />}
+                    <span>{copiedLink ? 'Copied Join Link!' : 'Copy Join Link'}</span>
+                  </button>
                 </div>
               );
             })()}
 
             {selectedExamId && (
               <>
-                <Button
+                <button
                   type="button"
-                  variant="secondary"
-                  size="sm"
+                  className="btn btn-secondary btn-sm"
                   onClick={() => setAnswerKeyExamId(selectedExamId)}
-                  style={{ height: '36px' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
                 >
                   <FileText size={14} />
                   <span>Answer Key</span>
-                </Button>
-                <Link to={`/teacher/reports?exam_id=${selectedExamId}`} style={{ textDecoration: 'none' }}>
-                  <Button variant="secondary" size="sm" type="button" style={{ height: '36px' }}>
-                    <BarChart2 size={14} />
-                    <span>View Results</span>
-                  </Button>
+                </button>
+                <Link
+                  to={`/teacher/reports?exam_id=${selectedExamId}`}
+                  className="btn btn-secondary btn-sm"
+                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
+                >
+                  <BarChart2 size={14} />
+                  <span>View Results</span>
                 </Link>
-                <Link to={`/teacher/monitoring?exam_id=${selectedExamId}`} style={{ textDecoration: 'none' }}>
-                  <Button variant="primary" size="sm" type="button" style={{ height: '36px' }}>
-                    <span>Enter Live Classroom</span>
-                    <ArrowRight size={14} />
-                  </Button>
+                <Link
+                  to={`/teacher/monitoring?exam_id=${selectedExamId}`}
+                  className="btn btn-primary btn-sm"
+                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
+                >
+                  <span>Enter Live Classroom</span>
+                  <ArrowRight size={14} />
                 </Link>
               </>
             )}
@@ -703,11 +699,11 @@ export const TeacherDashboard = () => {
           </div>
 
           {students.length === 0 ? (
-            <EmptyState
-              icon={Laptop}
-              title="No examinees connected yet"
-              hint="Share the Exam Code or Join Link above so students can enter this classroom."
-            />
+            <div style={{ padding: '2rem 1rem', borderRadius: '8px', background: 'var(--bg-page)', border: '1px dashed var(--border-color)', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+              <Laptop size={32} style={{ opacity: 0.35, marginBottom: '0.5rem' }} />
+              <p>No student devices currently connected to this examination.</p>
+              <span style={{ fontSize: '0.75rem' }}>Students can enter using the exam code from the Student Portal.</span>
+            </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
               {students.map((student, idx) => {
@@ -1003,26 +999,25 @@ export const TeacherDashboard = () => {
         </div>
 
         {/* Live Activity & Infractions Split View */}
-        <div className="live-classroom-split" style={{ marginTop: '0.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(340px, 1.4fr) minmax(280px, 1fr)', gap: '1.25rem', marginTop: '0.5rem' }}>
           {/* Activity Panel */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <Activity size={17} color="#2563EB" />
-                <span style={{ fontSize: '0.94rem', fontWeight: 600, color: '#0F172A' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <Activity size={18} color="var(--primary)" />
+                <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>
                   Live Telemetry Activity ({filteredEvents.length})
                 </span>
               </div>
 
               {/* Event Filter */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <Filter size={14} color="#64748B" />
+                <Filter size={14} color="var(--text-muted)" />
                 <select
-                  aria-label="Filter telemetry events"
                   value={eventFilter}
                   onChange={(e) => setEventFilter(e.target.value)}
                   className="form-control"
-                  style={{ fontSize: '0.78rem', padding: '0.3rem 0.55rem', width: 'auto', height: '32px' }}
+                  style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', width: 'auto' }}
                 >
                   <option value="all">All Events</option>
                   <option value="tab_switch">Tab Switch</option>
@@ -1038,10 +1033,9 @@ export const TeacherDashboard = () => {
             <div
               style={{
                 borderRadius: '8px',
-                border: '1px solid #E2E8F0',
-                background: '#F8FAFC',
+                border: '1px solid var(--border-color)',
+                background: 'var(--bg-page)',
                 maxHeight: '360px',
-                minHeight: '240px',
                 overflowY: 'auto',
                 padding: '0.75rem',
                 display: 'flex',
@@ -1050,12 +1044,9 @@ export const TeacherDashboard = () => {
               }}
             >
               {filteredEvents.length === 0 ? (
-                <EmptyState
-                  icon={Activity}
-                  title="Awaiting student telemetry"
-                  hint="Focus switches, heartbeats, and window events will appear here automatically."
-                  style={{ padding: '2rem 1rem' }}
-                />
+                <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  Awaiting student telemetry... Events stream here automatically when examinees work.
+                </div>
               ) : (
                 filteredEvents.slice(0, 40).map((ev, index) => {
                   if (!ev) return null;
@@ -1108,15 +1099,15 @@ export const TeacherDashboard = () => {
           {/* Infraction Alerts & Severity Feed */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                <AlertTriangle size={17} color="#DC2626" />
-                <span style={{ fontSize: '0.94rem', fontWeight: 600, color: '#0F172A' }}>
-                  Infractions &amp; Severity ({alerts.length})
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <AlertTriangle size={18} color="var(--danger)" />
+                <span style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                  Infractions & Severity ({alerts.length})
                 </span>
               </div>
               <Link
                 to="/teacher/alerts"
-                style={{ fontSize: '0.78rem', color: '#2563EB', textDecoration: 'none', fontWeight: 600 }}
+                style={{ fontSize: '0.78rem', color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}
               >
                 All Alerts &rarr;
               </Link>
@@ -1125,10 +1116,9 @@ export const TeacherDashboard = () => {
             <div
               style={{
                 borderRadius: '8px',
-                border: '1px solid #E2E8F0',
-                background: '#F8FAFC',
+                border: '1px solid var(--border-color)',
+                background: 'var(--bg-page)',
                 maxHeight: '360px',
-                minHeight: '240px',
                 overflowY: 'auto',
                 padding: '0.75rem',
                 display: 'flex',
@@ -1137,12 +1127,9 @@ export const TeacherDashboard = () => {
               }}
             >
               {alerts.length === 0 ? (
-                <EmptyState
-                  icon={CheckCircle}
-                  title="No active infractions"
-                  hint="Exam violations triggered by tab switching or focus loss appear here."
-                  style={{ padding: '2rem 1rem' }}
-                />
+                <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                  No active infractions reported across examinations.
+                </div>
               ) : (
                 alerts.slice(0, 30).map((alertItem, idx) => {
                   if (!alertItem) return null;
@@ -1209,20 +1196,20 @@ export const TeacherDashboard = () => {
 
       {/* Examinations Summary Table Card */}
       <div className="card" style={{ display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
           <div>
-            <h2 style={{ fontSize: '1.08rem', fontWeight: 600, color: '#0F172A', margin: 0 }}>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
               Configured Examinations
             </h2>
-            <span style={{ fontSize: '0.78rem', color: '#475569' }}>
-              Manage examination schedules, student join codes, and answer keys
+            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              Manage examination schedules and access codes
             </span>
           </div>
           <Link
             to="/teacher/exams"
             style={{
-              fontSize: '0.84rem',
-              color: '#2563EB',
+              fontSize: '0.85rem',
+              color: 'var(--primary)',
               fontWeight: 600,
               textDecoration: 'none',
               display: 'inline-flex',
@@ -1239,17 +1226,10 @@ export const TeacherDashboard = () => {
             <div className="loading-spinner" />
           </div>
         ) : exams.length === 0 ? (
-          <EmptyState
-            icon={BookOpen}
-            title="No examinations configured"
-            hint="Create your first examination classroom to invite candidates."
-            action={
-              <Button variant="primary" size="sm" type="button" onClick={() => setIsModalOpen(true)}>
-                <Plus size={15} />
-                <span>Create Examination</span>
-              </Button>
-            }
-          />
+          <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--text-muted)' }}>
+            <BookOpen size={40} style={{ opacity: 0.3, marginBottom: '0.75rem' }} />
+            <p>No examinations found. Schedule your first exam to begin.</p>
+          </div>
         ) : (
           <div className="table-container">
             <table className="data-table">
@@ -1267,71 +1247,56 @@ export const TeacherDashboard = () => {
                   return (
                     <tr key={examId}>
                       <td>
-                        <div style={{ fontWeight: 600, color: '#0F172A', wordBreak: 'break-word' }}>{exam.title}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748B' }}>
-                          {exam.exam_code ? `Code: ${exam.exam_code}` : `ID: ${examId}`}
-                        </div>
+                        <div style={{ fontWeight: 600, color: 'var(--text-main)' }}>{exam.title}</div>
+                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ID: {examId}</div>
                       </td>
                       <td>
                         <StatusBadge status={exam.status} />
                       </td>
                       <td>
-                        <span style={{ fontSize: '0.85rem', color: '#0F172A' }}>
+                        <span style={{ fontSize: '0.85rem', color: 'var(--text-main)' }}>
                           {exam.duration} mins
                         </span>
                       </td>
                       <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                          <Button
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <button
                             type="button"
-                            size="sm"
-                            variant={selectedExamId === examId ? 'primary' : 'secondary'}
+                            className={`btn btn-sm ${selectedExamId === examId ? 'btn-primary' : 'btn-secondary'}`}
                             onClick={() => setSelectedExamId(examId)}
                             title="Monitor this exam in dashboard"
                           >
-                            <Radio size={13} />
+                            <Radio size={14} />
                             <span>{selectedExamId === examId ? 'Selected' : 'Select'}</span>
-                          </Button>
+                          </button>
                           <Link
                             to={`/teacher/monitoring?exam_id=${examId}`}
-                            aria-label={`Open live monitoring for ${exam.title}`}
+                            className="btn btn-secondary btn-sm"
                             title="Open digital classroom view"
-                            style={{ textDecoration: 'none' }}
                           >
-                            <Button variant="secondary" size="sm" type="button" style={{ padding: '0 0.5rem' }}>
-                              <Eye size={14} />
-                            </Button>
+                            <Eye size={14} />
                           </Link>
                           <Link
                             to={`/teacher/students?exam_id=${examId}`}
-                            aria-label={`View students for ${exam.title}`}
+                            className="btn btn-secondary btn-sm"
                             title="View registered students"
-                            style={{ textDecoration: 'none' }}
                           >
-                            <Button variant="secondary" size="sm" type="button" style={{ padding: '0 0.5rem' }}>
-                              <Users size={14} />
-                            </Button>
+                            <Users size={14} />
                           </Link>
-                          <Button
+                          <button
                             type="button"
-                            variant="secondary"
-                            size="sm"
+                            className="btn btn-secondary btn-sm"
                             onClick={() => setAnswerKeyExamId(examId)}
-                            aria-label={`View answer key for ${exam.title}`}
                             title="View Answer Key & Solutions"
-                            style={{ padding: '0 0.5rem' }}
                           >
                             <FileText size={14} />
-                          </Button>
+                          </button>
                           <Link
                             to={`/teacher/reports?exam_id=${examId}`}
-                            aria-label={`View exam results for ${exam.title}`}
+                            className="btn btn-secondary btn-sm"
                             title="View Exam Results (Attempted & Correct)"
-                            style={{ textDecoration: 'none' }}
                           >
-                            <Button variant="secondary" size="sm" type="button" style={{ padding: '0 0.5rem' }}>
-                              <BarChart2 size={14} />
-                            </Button>
+                            <BarChart2 size={14} />
                           </Link>
                         </div>
                       </td>
@@ -1363,16 +1328,14 @@ export const TeacherDashboard = () => {
       {/* Focused Student Live Screen Preview Modal */}
       {isVideoModalOpen && focusedStudent && (
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${focusedStudent.student_name} Live Supervision Feeds`}
           style={{
             position: 'fixed',
             top: 0,
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(15, 23, 42, 0.7)',
+            background: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

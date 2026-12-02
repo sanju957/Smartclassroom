@@ -1,10 +1,9 @@
 import React from 'react';
-import { Badge } from '../ui/Badge';
 
-export const StatusBadge = ({ status, label = null }) => {
+export const StatusBadge = ({ status, type = 'status', label = null }) => {
   const normStatus = (status || '').toLowerCase();
-
-  let variant = 'neutral';
+  
+  let badgeClass = 'badge badge-neutral';
   let dotClass = '';
 
   switch (normStatus) {
@@ -12,7 +11,7 @@ export const StatusBadge = ({ status, label = null }) => {
     case 'online':
     case 'resolved':
     case 'connected':
-      variant = 'success';
+      badgeClass = 'badge badge-success';
       dotClass = 'status-dot online';
       break;
 
@@ -20,7 +19,7 @@ export const StatusBadge = ({ status, label = null }) => {
     case 'scheduled':
     case 'acknowledged':
     case 'medium':
-      variant = 'warning';
+      badgeClass = 'badge badge-warning';
       dotClass = 'status-dot warning';
       break;
 
@@ -29,34 +28,35 @@ export const StatusBadge = ({ status, label = null }) => {
     case 'cancelled':
     case 'high':
     case 'critical':
-      variant = 'danger';
+      badgeClass = 'badge badge-danger';
       dotClass = 'status-dot alert';
       break;
 
     case 'offline':
     case 'inactive':
-      variant = 'neutral';
+      badgeClass = 'badge badge-neutral';
       dotClass = 'status-dot offline';
       break;
 
     case 'completed':
     case 'low':
     case 'info':
-      variant = 'primary';
+      badgeClass = 'badge badge-info';
       dotClass = '';
       break;
 
     default:
-      variant = 'neutral';
+      badgeClass = 'badge badge-neutral';
       dotClass = '';
   }
 
   const displayText = label || (status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Unknown');
 
   return (
-    <Badge variant={variant} dotClass={dotClass}>
+    <span className={badgeClass} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+      {dotClass && <span className={dotClass} />}
       {displayText}
-    </Badge>
+    </span>
   );
 };
 

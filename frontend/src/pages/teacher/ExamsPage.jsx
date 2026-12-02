@@ -16,7 +16,6 @@ import {
   Link2,
   CheckCircle2,
   AlertCircle,
-  AlertTriangle,
   X,
   BarChart2,
 } from 'lucide-react';
@@ -24,19 +23,14 @@ import examService from '../../services/examService';
 import StatusBadge from '../../components/common/StatusBadge';
 import ExamBuilderModal from '../../components/teacher/ExamBuilderModal';
 import AnswerKeyModal from '../../components/teacher/AnswerKeyModal';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
-import { Card } from '../../components/ui/Card';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { Modal } from '../../components/ui/Modal';
 
 const LEVEL_LABELS = {
   basic: 'Basic',
   intermediate: 'Intermediate',
   semester: 'Intermediate',
-  advanced: 'Advanced',
-  gate: 'Advanced',
-  engaging_wit: 'Applied & Analytical',
+  advanced: 'Advanced (Conceptual)',
+  gate: 'Advanced (Conceptual)',
+  engaging_wit: 'Engaging / Light Wit',
 };
 
 export const ExamsPage = () => {
@@ -52,8 +46,6 @@ export const ExamsPage = () => {
   // Modals
   const [isBuilderOpen, setIsBuilderOpen] = useState(false);
   const [answerKeyExamId, setAnswerKeyExamId] = useState(null);
-  const [examPendingEnd, setExamPendingEnd] = useState(null);
-  const [endingExam, setEndingExam] = useState(false);
 
   const fetchExams = async () => {
     setLoading(true);
@@ -96,23 +88,12 @@ export const ExamsPage = () => {
       setSuccessMessage(`Examination status updated to ${newStatus}.`);
       setTimeout(() => setSuccessMessage(''), 4000);
     } catch (err) {
-      setError(`Status update failed: ${err.problem?.detail || err.message}`);
-    }
-  };
-
-  const confirmEndExam = async () => {
-    if (!examPendingEnd) return;
-    setEndingExam(true);
-    try {
-      await handleStatusChange(examPendingEnd.id, 'completed');
-      setExamPendingEnd(null);
-    } finally {
-      setEndingExam(false);
+      alert(`Status transition failed: ${err.problem?.detail || err.message}`);
     }
   };
 
   const handleExamCreated = async (createdExam) => {
-    setSuccessMessage(`Examination "${createdExam?.title || 'Assessment'}" created successfully.`);
+    setSuccessMessage(`Examination "${createdExam?.title || 'Assessment'}" created successfully!`);
     setTimeout(() => setSuccessMessage(''), 5000);
     await fetchExams();
   };
@@ -133,25 +114,25 @@ export const ExamsPage = () => {
       {/* Page Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 600, color: '#0F172A', lineHeight: 1.25, letterSpacing: '-0.02em', margin: 0 }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.2 }}>
             Examination Classrooms
           </h1>
-          <p style={{ color: '#475569', fontSize: '0.88rem', marginTop: '0.25rem', marginBottom: 0 }}>
-            Create subject question papers, share student join codes, and manage active exam sessions.
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.25rem' }}>
+            Create multi-subject question papers, share exam codes, and review verified answer keys and results.
           </p>
         </div>
 
-        <Button
+        <button
           type="button"
-          variant="primary"
-          size="md"
+          className="btn btn-primary"
           onClick={() => setIsBuilderOpen(true)}
           id="btn-new-examination"
           data-testid="new-examination-button"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}
         >
-          <Plus size={17} />
-          <span>Create Examination</span>
-        </Button>
+          <Plus size={18} />
+          <span>New Examination</span>
+        </button>
       </div>
 
       {/* Success Notification */}
@@ -161,23 +142,22 @@ export const ExamsPage = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '0.8rem 1rem',
+            padding: '0.85rem 1.25rem',
             borderRadius: '8px',
-            background: '#F0FDF4',
+            background: 'var(--success-light)',
             border: '1px solid #BBF7D0',
-            color: '#166534',
-            fontSize: '0.86rem',
+            color: 'var(--success-text)',
+            fontSize: '0.9rem',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <CheckCircle2 size={17} color="#16A34A" />
+            <CheckCircle2 size={18} color="var(--success)" />
             <span>{successMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => setSuccessMessage('')}
-            aria-label="Dismiss message"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', padding: '0.2rem' }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}
           >
             <X size={16} />
           </button>
@@ -187,70 +167,43 @@ export const ExamsPage = () => {
       {/* Error Notification */}
       {error && (
         <div
-          role="alert"
           style={{
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between',
             gap: '0.5rem',
-            padding: '0.85rem 1rem',
+            padding: '1rem',
             borderRadius: '8px',
-            background: '#FEF2F2',
-            border: '1px solid #FECACA',
-            color: '#991B1B',
-            fontSize: '0.86rem',
+            background: 'var(--danger-light)',
+            color: 'var(--danger-text)',
+            fontSize: '0.9rem',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <AlertCircle size={17} color="#DC2626" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setError(null)}
-            aria-label="Dismiss error"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', padding: '0.2rem' }}
-          >
-            <X size={16} />
-          </button>
+          <AlertCircle size={18} color="var(--danger)" />
+          <span>{error}</span>
         </div>
       )}
 
-      {/* Filter & Search Toolbar */}
-      <Card style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1rem' }}>
-        <div style={{ position: 'relative', flex: '1 1 260px', minWidth: '220px' }}>
-          <Search
-            size={16}
-            style={{
-              position: 'absolute',
-              left: '12px',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              color: '#64748B',
-              pointerEvents: 'none',
-            }}
-          />
+      {/* Filter & Search Bar */}
+      <div className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1rem', padding: '1rem' }}>
+        <div style={{ position: 'relative', flex: '1', minWidth: '240px' }}>
+          <Search size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           <input
             type="text"
-            aria-label="Search examinations"
             placeholder="Search by title, subject, or exam code..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="form-control"
-            style={{ paddingLeft: '2.3rem', height: '38px' }}
+            style={{ paddingLeft: '2.5rem' }}
           />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <label htmlFor="exam-status-filter" style={{ fontSize: '0.84rem', color: '#475569', fontWeight: 500 }}>
-            Status:
-          </label>
+          <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>Status:</span>
           <select
-            id="exam-status-filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="form-control"
-            style={{ width: 'auto', minWidth: '140px', height: '38px' }}
+            style={{ width: 'auto' }}
           >
             <option value="all">All Statuses</option>
             <option value="scheduled">Scheduled</option>
@@ -259,60 +212,74 @@ export const ExamsPage = () => {
             <option value="cancelled">Cancelled</option>
           </select>
         </div>
-      </Card>
+      </div>
 
-      {/* Examinations Grid */}
+      {/* Google Classroom-Style Course Cards */}
       {loading ? (
-        <Card style={{ display: 'flex', justifyContent: 'center', padding: '3.5rem' }}>
+        <div className="card" style={{ display: 'flex', justifyContent: 'center', padding: '3.5rem' }}>
           <div className="loading-spinner" />
-        </Card>
+        </div>
       ) : filteredExams.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={BookOpen}
-            title="No examinations found"
-            hint={
-              searchTerm || statusFilter !== 'all'
-                ? 'Try adjusting your search keywords or status filter to view matching exams.'
-                : 'Create your first examination classroom to generate an exam code and share it with students.'
-            }
-            action={
-              <Button variant="primary" size="sm" type="button" onClick={() => setIsBuilderOpen(true)}>
-                <Plus size={16} />
-                <span>Create Examination</span>
-              </Button>
-            }
-          />
-        </Card>
+        <div className="card" style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--text-muted)' }}>
+          <BookOpen size={48} style={{ opacity: 0.3, marginBottom: '0.75rem' }} />
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-main)', marginBottom: '0.25rem' }}>
+            No examinations found
+          </h3>
+          <p style={{ fontSize: '0.875rem', marginBottom: '1.25rem' }}>
+            {searchTerm || statusFilter !== 'all'
+              ? 'Try adjusting your search criteria or status filter.'
+              : 'Click "New Examination" to create your first subject-calibrated exam.'}
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => setIsBuilderOpen(true)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+          >
+            <Plus size={16} />
+            <span>Create New Examination</span>
+          </button>
+        </div>
       ) : (
         <div className="classroom-course-grid">
           {filteredExams.map((exam) => {
             const examId = exam.id || exam._id;
             const levelLabel = LEVEL_LABELS[exam.difficulty_level] || 'Intermediate';
             const qCount = exam.question_count ?? exam.num_questions ?? 0;
-            const isMissingQuestions = exam.status === 'active' && qCount === 0;
 
             return (
               <div key={examId} className="classroom-course-card">
-                {/* Clean Card Header */}
+                {/* Soft Sky-Blue Header Strip */}
                 <div className="classroom-course-banner">
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <Badge variant="primary" style={{ maxWidth: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        fontWeight: 600,
+                        padding: '0.18rem 0.55rem',
+                        borderRadius: '9999px',
+                        background: '#E0F2FE',
+                        border: '1px solid #BAE6FD',
+                        color: '#0369A1',
+                        maxWidth: '72%',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
                       {exam.subject || 'General Assessment'} &bull; {levelLabel}
-                    </Badge>
+                    </span>
+
                     <StatusBadge status={exam.status} />
                   </div>
 
                   <h3
-                    title={exam.title}
                     style={{
-                      fontSize: '1.05rem',
-                      fontWeight: 600,
+                      fontSize: '1.1rem',
+                      fontWeight: 700,
                       color: '#0F172A',
-                      margin: '0.2rem 0 0',
-                      lineHeight: 1.35,
-                      wordBreak: 'break-word',
-                      overflowWrap: 'anywhere',
+                      margin: '0.15rem 0 0',
+                      lineHeight: 1.28,
                     }}
                   >
                     {exam.title}
@@ -320,159 +287,137 @@ export const ExamsPage = () => {
                 </div>
 
                 {/* Card Body */}
-                <div style={{ padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', flex: 1 }}>
-                  {/* Exam Code & Join Link Row */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <div style={{ padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.8rem', flex: 1 }}>
+                  {/* Clickable Exam Code & Join Link */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                     {exam.exam_code && (
                       <button
                         type="button"
                         onClick={() => handleCopyCode(exam.exam_code, examId)}
                         title="Click to copy student Exam Code"
-                        aria-label={`Copy exam code ${exam.exam_code}`}
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.35rem',
-                          height: '30px',
-                          padding: '0 0.6rem',
+                          padding: '0.28rem 0.6rem',
                           borderRadius: '6px',
                           background: '#EFF6FF',
                           border: '1px solid #BFDBFE',
-                          color: '#1D4ED8',
+                          color: '#1E3A8A',
                           fontFamily: "'JetBrains Mono', monospace",
-                          fontWeight: 600,
-                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          fontSize: '0.8rem',
                         }}
                       >
-                        {copiedCode === examId ? <Check size={13} color="#16A34A" /> : <Copy size={13} />}
+                        {copiedCode === examId ? <Check size={13} color="#15803D" /> : <Copy size={13} />}
                         <span>{copiedCode === examId ? 'Copied!' : exam.exam_code}</span>
                       </button>
                     )}
 
-                    <Button
+                    <button
                       type="button"
-                      variant="secondary"
-                      size="sm"
                       onClick={() => handleCopyJoinLink(exam.exam_code, examId)}
-                      style={{ height: '30px', fontSize: '0.76rem', padding: '0 0.6rem' }}
+                      className="btn btn-secondary btn-sm"
+                      style={{ fontSize: '0.75rem', padding: '0.28rem 0.55rem' }}
                     >
-                      {copiedLink === examId ? <Check size={12} color="#16A34A" /> : <Link2 size={12} />}
+                      {copiedLink === examId ? <Check size={12} color="var(--success)" /> : <Link2 size={12} />}
                       <span>{copiedLink === examId ? 'Copied Link' : 'Copy Join Link'}</span>
-                    </Button>
+                    </button>
                   </div>
 
                   {/* Metadata */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.9rem', fontSize: '0.8rem', color: '#475569' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Clock size={14} color="#64748B" />
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <Clock size={14} color="var(--primary)" />
                       {exam.duration} mins
                     </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <FileText size={14} color="#64748B" />
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <FileText size={14} color="var(--primary)" />
                       {qCount} {qCount === 1 ? 'Question' : 'Questions'}
                     </span>
                     {exam.start_time && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                        <Calendar size={14} color="#64748B" />
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                        <Calendar size={14} color="var(--primary)" />
                         {new Date(exam.start_time).toLocaleDateString()}
                       </span>
                     )}
                   </div>
-
-                  {/* Subtle Warning Strip when Active Exam has 0 Questions */}
-                  {isMissingQuestions && (
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.45rem',
-                        padding: '0.5rem 0.7rem',
-                        borderRadius: '8px',
-                        background: '#FFFBEB',
-                        border: '1px solid #FDE68A',
-                        color: '#92400E',
-                        fontSize: '0.76rem',
-                        fontWeight: 500,
-                      }}
-                    >
-                      <AlertTriangle size={14} color="#D97706" style={{ flexShrink: 0 }} />
-                      <span>Active session has 0 questions attached. Verify paper before admitting students.</span>
-                    </div>
-                  )}
                 </div>
 
                 {/* Card Actions Footer */}
                 <div
                   style={{
                     padding: '0.85rem 1.25rem',
-                    borderTop: '1px solid #E2E8F0',
+                    borderTop: '1px solid var(--border-subtle)',
                     background: '#F8FAFC',
                     display: 'flex',
                     flexWrap: 'wrap',
-                    gap: '0.5rem',
+                    gap: '0.45rem',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                   }}
                 >
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                    <Link to={`/teacher/monitoring?exam_id=${examId}`} style={{ textDecoration: 'none' }}>
-                      <Button variant="primary" size="sm" type="button">
-                        <Radio size={13} />
-                        <span>Open Live Classroom</span>
-                      </Button>
+                    <Link
+                      to={`/teacher/monitoring?exam_id=${examId}`}
+                      className="btn btn-primary btn-sm"
+                      style={{ fontSize: '0.76rem', padding: '0.32rem 0.65rem' }}
+                    >
+                      <Radio size={13} />
+                      <span>Open Live Classroom</span>
                     </Link>
 
-                    <Button
+                    <button
                       type="button"
-                      variant="secondary"
-                      size="sm"
+                      className="btn btn-secondary btn-sm"
                       onClick={() => setAnswerKeyExamId(examId)}
+                      style={{ fontSize: '0.76rem', padding: '0.32rem 0.65rem' }}
                     >
                       <FileText size={13} />
                       <span>Answer Key &amp; Paper</span>
-                    </Button>
+                    </button>
 
-                    <Link to={`/teacher/reports?exam_id=${examId}`} style={{ textDecoration: 'none' }}>
-                      <Button variant="secondary" size="sm" type="button">
-                        <BarChart2 size={13} />
-                        <span>View Results</span>
-                      </Button>
+                    <Link
+                      to={`/teacher/reports?exam_id=${examId}`}
+                      className="btn btn-secondary btn-sm"
+                      style={{ fontSize: '0.76rem', padding: '0.32rem 0.65rem' }}
+                    >
+                      <BarChart2 size={13} />
+                      <span>View Results</span>
                     </Link>
 
                     <Link
                       to={`/teacher/students?exam_id=${examId}`}
-                      aria-label={`View registered students for ${exam.title}`}
+                      className="btn btn-secondary btn-sm"
                       title="View registered students"
-                      style={{ textDecoration: 'none' }}
+                      style={{ fontSize: '0.76rem', padding: '0.32rem 0.55rem' }}
                     >
-                      <Button variant="secondary" size="sm" type="button" style={{ padding: '0 0.55rem' }}>
-                        <Users size={14} />
-                      </Button>
+                      <Users size={13} />
                     </Link>
                   </div>
 
                   {exam.status === 'scheduled' && (
-                    <Button
+                    <button
                       type="button"
-                      size="sm"
+                      className="btn btn-sm"
                       onClick={() => handleStatusChange(examId, 'active')}
-                      style={{ background: '#16A34A', color: '#FFFFFF', border: '1px solid #16A34A' }}
+                      style={{ background: '#15803D', color: '#FFFFFF', fontSize: '0.74rem', padding: '0.3rem 0.6rem' }}
                     >
                       <Play size={12} />
                       <span>Activate</span>
-                    </Button>
+                    </button>
                   )}
 
                   {exam.status === 'active' && (
-                    <Button
+                    <button
                       type="button"
-                      variant="danger-outline"
-                      size="sm"
-                      onClick={() => setExamPendingEnd({ id: examId, title: exam.title })}
+                      className="btn btn-sm"
+                      onClick={() => handleStatusChange(examId, 'completed')}
+                      style={{ background: '#B45309', color: '#FFFFFF', fontSize: '0.74rem', padding: '0.3rem 0.6rem' }}
                     >
                       <Square size={12} />
                       <span>End</span>
-                    </Button>
+                    </button>
                   )}
                 </div>
               </div>
@@ -481,7 +426,7 @@ export const ExamsPage = () => {
         </div>
       )}
 
-      {/* Multi-Subject Exam Builder Modal */}
+      {/* Upgraded Multi-Subject & GATE Exam Builder Modal */}
       <ExamBuilderModal
         isOpen={isBuilderOpen}
         onClose={() => setIsBuilderOpen(false)}
@@ -494,40 +439,6 @@ export const ExamsPage = () => {
         onClose={() => setAnswerKeyExamId(null)}
         examId={answerKeyExamId}
       />
-
-      {/* End Exam Confirmation Modal */}
-      <Modal
-        isOpen={Boolean(examPendingEnd)}
-        onClose={() => !endingExam && setExamPendingEnd(null)}
-        title="End Examination Session?"
-        maxWidth="440px"
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <p style={{ margin: 0, fontSize: '0.9rem', color: '#475569', lineHeight: 1.55 }}>
-            Are you sure you want to end <strong style={{ color: '#0F172A' }}>{examPendingEnd?.title}</strong>? Active candidates will no longer be able to join this classroom once marked completed.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.25rem' }}>
-            <Button
-              type="button"
-              variant="secondary"
-              size="md"
-              disabled={endingExam}
-              onClick={() => setExamPendingEnd(null)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="md"
-              loading={endingExam}
-              onClick={confirmEndExam}
-            >
-              Confirm End Exam
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 };

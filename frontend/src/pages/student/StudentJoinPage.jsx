@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Laptop, User, Hash, Key, ShieldCheck, AlertCircle, ArrowRight, Info } from 'lucide-react';
 import { useStudent } from '../../context/StudentContext';
-import { Card } from '../../components/ui/Card';
-import { Button } from '../../components/ui/Button';
 
 export const StudentJoinPage = () => {
   const navigate = useNavigate();
@@ -67,76 +65,75 @@ export const StudentJoinPage = () => {
   };
 
   return (
-    <div style={{ maxWidth: '520px', margin: '1rem auto' }}>
-      <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
+    <div style={{ maxWidth: '520px', margin: '2rem auto' }}>
+      <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
         <div
           style={{
-            width: '44px',
-            height: '44px',
-            borderRadius: '10px',
-            background: '#2563EB',
+            width: '48px',
+            height: '48px',
+            borderRadius: '12px',
+            background: 'linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#FFFFFF',
-            marginBottom: '0.85rem',
+            color: '#ffffff',
+            marginBottom: '1rem',
           }}
         >
-          <ShieldCheck size={24} />
+          <ShieldCheck size={28} />
         </div>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 600, color: '#0F172A', lineHeight: 1.25, letterSpacing: '-0.02em', margin: 0 }}>
+        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.2 }}>
           Join Examination Room
         </h1>
-        <p style={{ color: '#475569', fontSize: '0.9rem', marginTop: '0.35rem', marginBottom: 0 }}>
-          Connect your device to the proctoring session to begin your examination.
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.4rem' }}>
+          Connect your device to the active proctoring session to take your test.
         </p>
       </div>
 
-      <Card style={{ padding: '1.75rem' }}>
+      <div className="card" style={{ padding: '2rem' }}>
         {/* Explanatory Banner */}
         <div
           style={{
             display: 'flex',
             alignItems: 'flex-start',
-            gap: '0.7rem',
+            gap: '0.75rem',
             padding: '0.85rem 1rem',
             borderRadius: '8px',
-            background: '#EFF6FF',
-            border: '1px solid #BFDBFE',
-            color: '#1E40AF',
+            background: '#e8f0fe',
+            border: '1px solid #c2e7ff',
+            color: '#174ea6',
             fontSize: '0.85rem',
-            marginBottom: '1.35rem',
-            lineHeight: 1.5,
+            marginBottom: '1.5rem',
+            lineHeight: 1.45,
           }}
         >
-          <Info size={17} style={{ flexShrink: 0, marginTop: '2px', color: '#2563EB' }} />
+          <Info size={18} style={{ flexShrink: 0, marginTop: '2px', color: '#1a73e8' }} />
           <div>
-            Enter the <strong>Exam Code</strong> shared by your instructor along with your details to enter the room.
+            Enter the <strong>Exam Code</strong> shared by your instructor along with your details to join the examination room.
           </div>
         </div>
 
         {(localError || error) && (
           <div
-            role="alert"
             style={{
               display: 'flex',
               alignItems: 'flex-start',
-              gap: '0.7rem',
+              gap: '0.75rem',
               padding: '0.85rem 1rem',
               borderRadius: '8px',
-              background: '#FEF2F2',
-              border: '1px solid #FECACA',
-              color: '#991B1B',
-              fontSize: '0.85rem',
-              marginBottom: '1.35rem',
+              background: 'var(--danger-light)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              color: 'var(--danger)',
+              fontSize: '0.875rem',
+              marginBottom: '1.5rem',
             }}
           >
-            <AlertCircle size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
             <div>{localError || error}</div>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Prominent Exam Code Input */}
           <div className="form-group">
             <label className="form-label" htmlFor="examCode" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -149,16 +146,16 @@ export const StudentJoinPage = () => {
                   border: 'none',
                   padding: 0,
                   fontSize: '0.75rem',
-                  color: '#2563EB',
+                  color: 'var(--primary, #4285D4)',
                   cursor: 'pointer',
-                  fontWeight: 600,
+                  textDecoration: 'underline',
                 }}
               >
                 {showIdInput ? 'Hide Exam ID' : 'Use 24-char Exam ID instead'}
               </button>
             </label>
             <div style={{ position: 'relative' }}>
-              <Key size={17} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', pointerEvents: 'none' }} />
+              <Key size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
                 id="examCode"
                 name="examCode"
@@ -169,23 +166,23 @@ export const StudentJoinPage = () => {
                 onChange={handleChange}
                 className="form-control"
                 style={{
-                  paddingLeft: '2.45rem',
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: '1rem',
+                  paddingLeft: '2.5rem',
+                  fontFamily: 'monospace',
+                  fontSize: '1.05rem',
                   fontWeight: 600,
                   letterSpacing: '0.05em',
                   textTransform: 'uppercase',
                 }}
               />
             </div>
-            <span style={{ fontSize: '0.75rem', color: '#475569', marginTop: '0.25rem', display: 'block' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem', display: 'block' }}>
               Ask your teacher for the 7-character code (e.g. EG-4829)
             </span>
           </div>
 
           {/* Optional fallback 24-char Exam ID */}
           {showIdInput && (
-            <div className="form-group" style={{ padding: '0.75rem', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+            <div className="form-group" style={{ padding: '0.75rem', background: 'var(--bg-main)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
               <label className="form-label" htmlFor="examId" style={{ fontSize: '0.8rem' }}>
                 Fallback: 24-character Exam ID
               </label>
@@ -193,11 +190,11 @@ export const StudentJoinPage = () => {
                 id="examId"
                 name="examId"
                 type="text"
-                placeholder="Paste the 24-char Exam ID here"
+                placeholder="Paste the 24-char Mongo ObjectId here"
                 value={formData.examId}
                 onChange={handleChange}
                 className="form-control"
-                style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.8rem' }}
+                style={{ fontFamily: 'monospace', fontSize: '0.8rem' }}
               />
             </div>
           )}
@@ -207,7 +204,7 @@ export const StudentJoinPage = () => {
               Full Legal Name
             </label>
             <div style={{ position: 'relative' }}>
-              <User size={17} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', pointerEvents: 'none' }} />
+              <User size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
                 id="studentName"
                 name="studentName"
@@ -217,7 +214,7 @@ export const StudentJoinPage = () => {
                 value={formData.studentName}
                 onChange={handleChange}
                 className="form-control"
-                style={{ paddingLeft: '2.45rem' }}
+                style={{ paddingLeft: '2.5rem' }}
               />
             </div>
           </div>
@@ -227,7 +224,7 @@ export const StudentJoinPage = () => {
               Student ID / Roll Number
             </label>
             <div style={{ position: 'relative' }}>
-              <Hash size={17} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', pointerEvents: 'none' }} />
+              <Hash size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
                 id="studentIdentifier"
                 name="studentIdentifier"
@@ -237,7 +234,7 @@ export const StudentJoinPage = () => {
                 value={formData.studentIdentifier}
                 onChange={handleChange}
                 className="form-control"
-                style={{ paddingLeft: '2.45rem' }}
+                style={{ paddingLeft: '2.5rem' }}
               />
             </div>
           </div>
@@ -247,7 +244,7 @@ export const StudentJoinPage = () => {
               Device Identifier
             </label>
             <div style={{ position: 'relative' }}>
-              <Laptop size={17} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748B', pointerEvents: 'none' }} />
+              <Laptop size={18} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
                 id="deviceName"
                 name="deviceName"
@@ -257,36 +254,38 @@ export const StudentJoinPage = () => {
                 value={formData.deviceName}
                 onChange={handleChange}
                 className="form-control"
-                style={{ paddingLeft: '2.45rem' }}
+                style={{ paddingLeft: '2.5rem' }}
               />
             </div>
           </div>
 
-          <div style={{ padding: '0.85rem', borderRadius: '8px', background: '#F8FAFC', border: '1px solid #E2E8F0', fontSize: '0.78rem', color: '#475569', lineHeight: 1.5 }}>
-            <span style={{ fontWeight: 600, color: '#0F172A', display: 'block', marginBottom: '0.2rem' }}>
-              Proctoring Policy Notice
+          <div style={{ marginTop: '0.5rem', padding: '0.85rem', borderRadius: '8px', background: 'var(--bg-main)', border: '1px solid var(--border-color)', fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+            <span style={{ fontWeight: 600, color: 'var(--text-main)', display: 'block', marginBottom: '0.2rem' }}>
+              Proctoring Policy Notice:
             </span>
-            By joining, your device connects to the monitoring session. Focus switches, background tabs, and fullscreen exits are recorded in the instructor audit log.
+            By joining, your device connects to the monitoring server. Focus switches, background tabs, and fullscreen exits will be recorded in the live teacher audit log.
           </div>
 
-          <Button
+          <button
             type="submit"
-            variant="primary"
-            size="lg"
-            loading={isSubmitting}
-            style={{ width: '100%', marginTop: '0.25rem' }}
+            className="btn btn-primary"
+            disabled={isSubmitting}
+            style={{ width: '100%', justifyContent: 'center', padding: '0.8rem', marginTop: '0.5rem' }}
           >
             {isSubmitting ? (
-              <span>Connecting to Exam Server...</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div className="spinner" style={{ width: '18px', height: '18px', borderWidth: '2px' }} />
+                <span>Connecting to Exam Server...</span>
+              </div>
             ) : (
-              <>
-                <span>Connect &amp; Enter Exam</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span>Connect & Enter Exam</span>
                 <ArrowRight size={16} />
-              </>
+              </div>
             )}
-          </Button>
+          </button>
         </form>
-      </Card>
+      </div>
     </div>
   );
 };

@@ -31,9 +31,6 @@ import alertService from '../../services/alertService';
 import { ExamWebSocketClient } from '../../services/websocketService';
 import screenShareService from '../../services/screenShareService';
 import StatusBadge from '../../components/common/StatusBadge';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
-import { EmptyState } from '../../components/ui/EmptyState';
 
 // Helper component to reliably attach a student's MediaStream to an isolated video element
 const WorkstationTileVideo = ({ stream }) => {
@@ -517,18 +514,18 @@ export const LiveMonitoringPage = () => {
       <div
         className="card"
         style={{
-          padding: '1rem 1.25rem',
+          padding: '1rem 1.5rem',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: '1rem',
-          background: '#FFFFFF',
+          background: '#ffffff',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.85rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <div>
-            <label htmlFor="exam_select" style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '0.3rem' }}>
+            <label htmlFor="exam_select" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-muted)', display: 'block', marginBottom: '0.2rem' }}>
               Active Examination Classroom
             </label>
             <select
@@ -536,7 +533,7 @@ export const LiveMonitoringPage = () => {
               value={selectedExamId}
               onChange={(e) => setSearchParams({ exam_id: e.target.value })}
               className="form-control"
-              style={{ minWidth: '240px', width: 'auto', fontWeight: 600, fontSize: '0.86rem', height: '38px' }}
+              style={{ minWidth: '260px', fontWeight: 600, fontSize: '0.9rem' }}
             >
               {exams.length === 0 && <option value="">No examinations available</option>}
               {exams.map((exam) => {
@@ -551,73 +548,81 @@ export const LiveMonitoringPage = () => {
           </div>
 
           {selectedExam && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
               {selectedExam.exam_code && (
-                <div
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.4rem',
-                    background: '#EFF6FF',
-                    height: '38px',
-                    padding: '0 0.65rem',
-                    borderRadius: '8px',
-                    border: '1px solid #BFDBFE',
-                  }}
-                >
-                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1E40AF' }}>Code:</span>
-                  <span style={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 600, fontSize: '0.84rem', color: '#1D4ED8' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#e8f0fe', padding: '0.2rem 0.55rem', borderRadius: '6px', border: '1px solid #c2e7ff' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#174ea6' }}>Code:</span>
+                  <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: '0.85rem', color: '#1a73e8' }}>
                     {selectedExam.exam_code}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleCopyCode(selectedExam.exam_code)}
                     title="Copy Exam Code"
-                    aria-label={`Copy exam code ${selectedExam.exam_code}`}
-                    className="ui-btn ui-btn-secondary"
-                    style={{ width: '24px', height: '24px', padding: 0, borderRadius: '6px' }}
+                    className="btn btn-secondary btn-icon"
+                    style={{ width: '22px', height: '22px', padding: 0 }}
                   >
-                    {copiedCode ? <Check size={12} color="#16A34A" /> : <Copy size={12} />}
+                    {copiedCode ? <Check size={12} color="var(--success)" /> : <Copy size={12} />}
                   </button>
-                  {copiedCode && <span style={{ fontSize: '0.72rem', color: '#16A34A', fontWeight: 600 }}>Copied!</span>}
+                  {copiedCode && <span style={{ fontSize: '0.72rem', color: 'var(--success)', fontWeight: 600 }}>Copied!</span>}
                 </div>
               )}
 
-              <Button
+              <button
                 type="button"
-                variant="secondary"
-                size="sm"
                 onClick={() => handleCopyJoinLink(selectedExam.exam_code)}
                 title="Copy Direct Join Link for Students"
-                style={{ height: '38px' }}
+                className="btn btn-secondary btn-sm"
+                style={{ fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
               >
-                {copiedLink ? <Check size={13} color="#16A34A" /> : <Link2 size={13} />}
+                {copiedLink ? <Check size={13} color="var(--success)" /> : <Link2 size={13} />}
                 <span>{copiedLink ? 'Copied Join Link!' : 'Copy Join Link'}</span>
-              </Button>
+              </button>
 
-              <Badge variant="primary">Duration: {selectedExam.duration}m</Badge>
-              <StatusBadge status={selectedExam.status} />
+              <span className="badge badge-info">
+                Duration: {selectedExam.duration}m
+              </span>
+              <span className="badge badge-neutral">
+                Status: {selectedExam.status}
+              </span>
             </div>
           )}
         </div>
 
         {/* Live Streaming & Roster Counters */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Badge
-            variant={connectionStatus === 'connected' ? 'success' : 'danger'}
-            dotClass={`status-dot ${connectionStatus === 'connected' ? 'online' : 'offline'}`}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.35rem 0.85rem',
+              borderRadius: 'var(--radius-full)',
+              background: connectionStatus === 'connected' ? 'var(--success-light)' : 'var(--danger-light)',
+              border: `1px solid ${connectionStatus === 'connected' ? '#c8e6c9' : '#ffcdd2'}`,
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              color: connectionStatus === 'connected' ? 'var(--success-text)' : 'var(--danger-text)',
+            }}
           >
-            {connectionStatus === 'connected'
-              ? 'Classroom Live Feed'
-              : connectionStatus === 'connecting'
-              ? 'Connecting...'
-              : 'Offline'}
-          </Badge>
+            <span className={`status-dot ${connectionStatus === 'connected' ? 'online' : 'offline'}`} />
+            <span>
+              {connectionStatus === 'connected'
+                ? 'Classroom Live Feed'
+                : connectionStatus === 'connecting'
+                ? 'Connecting Hub...'
+                : 'Offline'}
+            </span>
+          </div>
 
-          <Badge variant="neutral">Total Examinees: {students.length}</Badge>
-          <Badge variant="success">
-            Online: {students.filter((s) => s.connection_status === 'online').length}
-          </Badge>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span className="badge badge-neutral">
+              Total Examinees: {students.length}
+            </span>
+            <span className="badge badge-success">
+              Online: {students.filter((s) => s.connection_status === 'online').length}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -771,58 +776,59 @@ export const LiveMonitoringPage = () => {
       )}
 
       {/* Main Classroom Layout: Student Workstations Grid (Left) + Live Monitoring Panel (Right) */}
-      <div className="live-classroom-split">
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(380px, 1.8fr) minmax(320px, 1fr)', gap: '1.5rem', alignItems: 'start' }}>
         {/* Left Area: Digital Examination Classroom Grid */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <div className="card" style={{ padding: '1.25rem', minHeight: '540px' }}>
+          <div className="card" style={{ padding: '1.25rem' }}>
             {/* Classroom Header & Search Filter */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.25rem' }}>
               <div>
-                <h2 style={{ fontSize: '1.08rem', fontWeight: 600, color: '#0F172A', margin: 0 }}>
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
                   Classroom Workstations ({students.length})
                 </h2>
-                <span style={{ fontSize: '0.78rem', color: '#475569' }}>
-                  Live camera and display supervision tiles for each candidate
+                <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  Google Meet inspired supervision tiles for each candidate
                 </span>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <div style={{ position: 'relative' }}>
                   <input
                     type="text"
-                    aria-label="Search candidate by name or ID"
                     placeholder="Search candidate / USN..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="form-control"
-                    style={{ fontSize: '0.82rem', padding: '0.35rem 0.65rem', paddingLeft: '1.9rem', width: '210px', height: '34px' }}
+                    style={{ fontSize: '0.8rem', padding: '0.35rem 0.65rem', paddingLeft: '1.8rem', width: '200px' }}
                   />
-                  <Search size={14} color="#64748B" style={{ position: 'absolute', left: '0.6rem', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
+                  <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '0.6rem', top: '50%', transform: 'translateY(-50%)' }} />
                 </div>
 
                 {selectedStudentId && (
-                  <Button
+                  <button
                     type="button"
-                    variant="secondary"
-                    size="sm"
+                    className="btn btn-secondary btn-sm"
                     onClick={() => setSelectedStudentId(null)}
+                    style={{ fontSize: '0.75rem' }}
                   >
                     Clear Filter
-                  </Button>
+                  </button>
                 )}
               </div>
             </div>
 
             {loadingInitial ? (
-              <div style={{ display: 'flex', justifyContent: 'center', padding: '4rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', padding: '3.5rem' }}>
                 <div className="loading-spinner" />
               </div>
             ) : filteredStudents.length === 0 ? (
-              <EmptyState
-                icon={Users}
-                title="No examinees connected yet"
-                hint="Candidates will appear in the classroom grid once they join using the student portal or join link."
-              />
+              <div style={{ textAlign: 'center', padding: '3.5rem 1.5rem', color: 'var(--text-muted)' }}>
+                <Users size={44} style={{ opacity: 0.3, marginBottom: '0.75rem' }} />
+                <p style={{ fontWeight: 600, color: 'var(--text-main)' }}>No examinees connected yet</p>
+                <span style={{ fontSize: '0.8rem' }}>
+                  Candidates will appear in the classroom grid once they join using the student portal.
+                </span>
+              </div>
             ) : (
               /* The Responsive Classroom Workstation Grid */
               <div className="classroom-grid">
@@ -1108,30 +1114,29 @@ export const LiveMonitoringPage = () => {
           </div>
         </div>
 
-        {/* Right Area: Clean Live Monitoring Activity Panel */}
+        {/* Right Area: Clean Live Monitoring Activity Panel (Rule E Requirement) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Live Telemetry Feed Card */}
-          <div className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', minHeight: '540px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Activity size={18} color="#2563EB" />
+          <div className="card" style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', minHeight: '520px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.75rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Activity size={18} color="var(--primary)" />
                 <div>
-                  <h3 style={{ fontSize: '1.05rem', fontWeight: 600, color: '#0F172A', margin: 0 }}>
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', margin: 0 }}>
                     Live Activity Panel
                   </h3>
-                  <span style={{ fontSize: '0.74rem', color: '#475569' }}>
-                    Telemetry received from candidate sessions
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    Actual telemetry received from candidates
                   </span>
                 </div>
               </div>
 
               {/* Event Filter Dropdown */}
               <select
-                aria-label="Filter live telemetry events"
                 value={eventFilter}
                 onChange={(e) => setEventFilter(e.target.value)}
                 className="form-control"
-                style={{ fontSize: '0.78rem', padding: '0.28rem 0.55rem', width: 'auto', height: '32px' }}
+                style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem', width: 'auto' }}
               >
                 <option value="all">All Events</option>
                 <option value="tab_switch">Tab Switch</option>
@@ -1155,11 +1160,13 @@ export const LiveMonitoringPage = () => {
               }}
             >
               {filteredEvents.length === 0 ? (
-                <EmptyState
-                  icon={Activity}
-                  title="No monitoring events recorded"
-                  hint="Telemetry streams automatically when examinees join or switch focus."
-                />
+                <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-muted)' }}>
+                  <Activity size={36} style={{ opacity: 0.3, marginBottom: '0.5rem' }} />
+                  <p style={{ fontSize: '0.85rem' }}>No monitoring events recorded yet.</p>
+                  <span style={{ fontSize: '0.75rem' }}>
+                    Telemetry streams automatically when students interact with the exam.
+                  </span>
+                </div>
               ) : (
                 filteredEvents.slice(0, 50).map((ev, index) => {
                   const eventId = ev.id || ev._id || index;

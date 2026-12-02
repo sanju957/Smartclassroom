@@ -74,32 +74,21 @@ export const Navbar = ({ showTeacherLinks = true }) => {
         {/* Current Examination Session Context */}
         {isTeacherPortal && activeExamTitle && (
           <div
-            title={activeExamTitle}
             style={{
-              display: 'inline-flex',
+              display: 'flex',
               alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.28rem 0.65rem',
-              borderRadius: '8px',
-              background: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-              fontSize: '0.78rem',
-              color: '#475569',
-              fontWeight: 500,
+              gap: '0.4rem',
+              padding: '0.25rem 0.65rem',
+              borderRadius: '6px',
+              background: 'var(--primary-light)',
+              border: '1px solid var(--primary-border)',
+              fontSize: '0.8rem',
+              color: 'var(--primary-text)',
+              fontWeight: 600,
             }}
           >
-            <Radio size={13} color="#2563EB" />
-            <span style={{ color: '#64748B', fontWeight: 500 }}>Current Session:</span>
-            <span
-              style={{
-                maxWidth: '240px',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-                color: '#0F172A',
-                fontWeight: 600,
-              }}
-            >
+            <Radio size={14} color="var(--primary)" />
+            <span style={{ maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {activeExamTitle}
             </span>
           </div>
@@ -161,10 +150,9 @@ export const Navbar = ({ showTeacherLinks = true }) => {
 
             <button
               type="button"
-              className="ui-btn ui-btn-secondary ui-btn-sm"
+              className="btn btn-secondary btn-sm"
               onClick={logout}
               title="Sign Out"
-              aria-label="Logout"
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
             >
               <LogOut size={14} />

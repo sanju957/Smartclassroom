@@ -16,9 +16,6 @@ import { useStudent } from '../../context/StudentContext';
 import examService from '../../services/examService';
 import StatusBadge from '../../components/common/StatusBadge';
 import screenShareService from '../../services/screenShareService';
-import { Button } from '../../components/ui/Button';
-import { Badge } from '../../components/ui/Badge';
-import { Card } from '../../components/ui/Card';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -293,9 +290,10 @@ export const StudentExamDashboard = () => {
   if (!session) return null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '880px', margin: '0 auto', width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '850px', margin: '0 auto', width: '100%' }}>
       {/* Active Exam Status Header */}
-      <Card
+      <div
+        className="card"
         style={{
           padding: '1.25rem 1.5rem',
           display: 'flex',
@@ -303,112 +301,115 @@ export const StudentExamDashboard = () => {
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: '1rem',
+          borderLeft: '5px solid var(--primary)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <div
             style={{
-              width: '40px',
-              height: '40px',
+              width: '42px',
+              height: '42px',
               borderRadius: '10px',
-              background: '#EFF6FF',
-              border: '1px solid #BFDBFE',
-              color: '#2563EB',
+              background: 'var(--primary-light)',
+              color: 'var(--primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              flexShrink: 0,
             }}
           >
-            <ShieldCheck size={22} />
+            <ShieldCheck size={24} />
           </div>
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: '1.15rem', fontWeight: 600, color: '#0F172A', margin: 0 }}>
+              <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
                 Active Examination Session
               </h1>
               <StatusBadge status="online" label="Proctored" />
               {isSharingScreen && (
-                <Badge variant="success" dotClass="status-dot online">
+                <span
+                  className="badge badge-success"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem' }}
+                >
+                  <span className="status-dot online" />
                   Screen Sharing Active
-                </Badge>
+                </span>
               )}
               {isSharingCamera && (
-                <Badge variant="success" dotClass="status-dot online">
+                <span
+                  className="badge badge-success"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem' }}
+                >
+                  <span className="status-dot online" />
                   Camera Active
-                </Badge>
+                </span>
               )}
             </div>
-            <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '0.25rem' }}>
-              Candidate: <strong style={{ color: '#0F172A' }}>{session.studentName}</strong> ({session.studentIdentifier}) &bull; Exam Code:{' '}
-              <code style={{ fontWeight: 600, color: '#2563EB', fontSize: '0.84rem', background: '#EFF6FF', padding: '0.1rem 0.35rem', borderRadius: '4px' }}>
-                {session.examCode || 'N/A'}
-              </code>
+            <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+              Candidate: <strong>{session.studentName}</strong> ({session.studentIdentifier}) &bull; Exam Code: <code style={{ fontWeight: 700, color: 'var(--primary, #4285D4)', fontSize: '0.85rem' }}>{session.examCode || 'N/A'}</code> &bull; Exam ID: <code>{session.examId}</code>
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
           {/* Native Screen Share Button */}
-          <Button
+          <button
             type="button"
-            variant={isSharingScreen ? 'danger' : 'secondary'}
-            size="sm"
+            className={`btn btn-sm ${isSharingScreen ? 'btn-danger' : 'btn-secondary'}`}
             onClick={handleToggleScreenShare}
             title={isSharingScreen ? 'Stop screen sharing' : 'Share your screen for proctoring verification'}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             {isSharingScreen ? <VideoOff size={15} /> : <Video size={15} />}
             <span>{isSharingScreen ? 'Stop Screen' : 'Share Screen'}</span>
-          </Button>
+          </button>
 
           {/* Native Webcam Share Button */}
-          <Button
+          <button
             type="button"
-            variant={isSharingCamera ? 'danger' : 'secondary'}
-            size="sm"
+            className={`btn btn-sm ${isSharingCamera ? 'btn-danger' : 'btn-secondary'}`}
             onClick={handleToggleCamera}
             title={isSharingCamera ? 'Stop camera proctoring' : 'Enable your camera for candidate monitoring'}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             {isSharingCamera ? <CameraOff size={15} /> : <Camera size={15} />}
             <span>{isSharingCamera ? 'Stop Camera' : 'Share Camera'}</span>
-          </Button>
+          </button>
 
-          <Button
+          <button
             type="button"
-            variant="secondary"
-            size="sm"
+            className="btn btn-secondary btn-sm"
             onClick={toggleFullscreen}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
             <span>{isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}</span>
-          </Button>
+          </button>
 
-          <Button
+          <button
             type="button"
-            variant="danger"
-            size="sm"
+            className="btn btn-danger btn-sm"
             onClick={handleFinishExam}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
             <LogOut size={15} />
-            <span>Finish &amp; Submit</span>
-          </Button>
+            <span>Finish & Submit</span>
+          </button>
         </div>
-      </Card>
+      </div>
 
       {screenShareError && (
         <div
-          role="alert"
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '0.75rem 1rem',
             borderRadius: '8px',
-            background: '#FEF2F2',
-            color: '#991B1B',
+            background: 'var(--danger-light)',
+            color: 'var(--danger-text, #991b1b)',
             fontSize: '0.85rem',
-            border: '1px solid #FECACA',
+            border: '1px solid #ffcdd2',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -417,7 +418,6 @@ export const StudentExamDashboard = () => {
           </div>
           <button
             type="button"
-            aria-label="Dismiss screen share error"
             onClick={() => setScreenShareError('')}
             style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'inherit', padding: '0.2rem' }}
           >
@@ -428,17 +428,16 @@ export const StudentExamDashboard = () => {
 
       {cameraError && (
         <div
-          role="alert"
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '0.75rem 1rem',
             borderRadius: '8px',
-            background: '#FEF2F2',
-            color: '#991B1B',
+            background: 'var(--danger-light)',
+            color: 'var(--danger-text, #991b1b)',
             fontSize: '0.85rem',
-            border: '1px solid #FECACA',
+            border: '1px solid #ffcdd2',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -447,7 +446,6 @@ export const StudentExamDashboard = () => {
           </div>
           <button
             type="button"
-            aria-label="Dismiss camera error"
             onClick={() => setCameraError('')}
             style={{ border: 'none', background: 'transparent', cursor: 'pointer', color: 'inherit', padding: '0.2rem' }}
           >
@@ -465,31 +463,38 @@ export const StudentExamDashboard = () => {
             justifyContent: 'space-between',
             padding: '0.75rem 1.25rem',
             borderRadius: '8px',
-            background: '#EFF6FF',
-            border: '1px solid #BFDBFE',
+            background: 'var(--primary-light)',
+            border: '1px solid var(--primary-border)',
             fontSize: '0.85rem',
-            color: '#1E40AF',
-            gap: '0.75rem',
-            flexWrap: 'wrap',
+            color: 'var(--primary-text)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Video size={17} color="#2563EB" />
+            <Video size={18} color="var(--primary)" />
             <span>
-              <strong>Screen sharing active:</strong> Your approved screen or window is visible to the instructor.
+              <strong>Screen sharing active:</strong> Your approved screen/window is visible to the instructor.
             </span>
           </div>
-          <Button type="button" variant="secondary" size="sm" onClick={handleToggleScreenShare}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleToggleScreenShare}
+            style={{ fontSize: '0.75rem', padding: '0.2rem 0.6rem' }}
+          >
             Stop Sharing
-          </Button>
+          </button>
         </div>
       )}
 
       {/* Live Camera Self-Preview Box */}
       {isSharingCamera && cameraStream && (
-        <Card
+        <div
+          className="card"
           style={{
-            padding: '0.85rem 1.25rem',
+            padding: '0.75rem 1.25rem',
+            background: '#ffffff',
+            border: '1px solid #c2e7ff',
+            borderRadius: '8px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -502,12 +507,12 @@ export const StudentExamDashboard = () => {
               style={{
                 width: '128px',
                 height: '76px',
-                borderRadius: '8px',
+                borderRadius: '6px',
                 overflow: 'hidden',
-                background: '#0F172A',
+                background: '#0f172a',
                 position: 'relative',
                 flexShrink: 0,
-                border: '1px solid #CBD5E1',
+                border: '1px solid #94a3b8',
               }}
             >
               <video
@@ -519,103 +524,84 @@ export const StudentExamDashboard = () => {
               />
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <Badge variant="success" dotClass="status-dot online">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <span
+                  className="badge badge-success"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.72rem' }}
+                >
+                  <span className="status-dot online" style={{ width: '6px', height: '6px' }} />
                   Camera Active
-                </Badge>
-                <span style={{ fontSize: '0.86rem', fontWeight: 600, color: '#0F172A' }}>
+                </span>
+                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
                   Webcam Monitoring Self-Preview
                 </span>
               </div>
-              <p style={{ margin: '0.25rem 0 0', fontSize: '0.78rem', color: '#475569' }}>
+              <p style={{ margin: '0.25rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                 Your instructor receives this live camera stream. Keep your face centered in the frame.
               </p>
             </div>
           </div>
 
-          <Button type="button" variant="secondary" size="sm" onClick={handleToggleCamera}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleToggleCamera}
+            style={{ fontSize: '0.75rem', padding: '0.25rem 0.65rem' }}
+          >
             Turn Off Camera
-          </Button>
-        </Card>
+          </button>
+        </div>
       )}
 
       {/* Examination Questions Assessment Workspace */}
-      <Card style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-        <div style={{ borderBottom: '1px solid #E2E8F0', paddingBottom: '1rem' }}>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 600, color: '#0F172A', marginBottom: '0.25rem', marginTop: 0 }}>
+      <div className="card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
+          <h2 style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.25rem' }}>
             {examPaper?.title || 'Examination Assessment Paper'}
           </h2>
-          <p style={{ fontSize: '0.86rem', color: '#475569', margin: 0 }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
             {examPaper?.subject ? `Subject: ${examPaper.subject} • ` : ''}Complete the assessment questions below. Your session is monitored for integrity compliance.
           </p>
         </div>
 
-        <form onSubmit={handleSaveAnswers} style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+        <form onSubmit={handleSaveAnswers} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           {examPaper?.questions && examPaper.questions.length > 0 ? (
             examPaper.questions.map((q, qIdx) => (
               <div
                 key={q.index ?? qIdx}
-                style={{ padding: '1.25rem', borderRadius: '8px', background: '#F8FAFC', border: '1px solid #E2E8F0' }}
+                style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}
               >
-                <p style={{ fontWeight: 600, fontSize: '0.94rem', color: '#0F172A', marginBottom: '0.85rem', marginTop: 0, whiteSpace: 'pre-line', lineHeight: 1.55 }}>
+                <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem', whiteSpace: 'pre-line' }}>
                   {qIdx + 1}. {q.question}
                 </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem' }}>
-                  {(q.options || []).map((opt, optIdx) => {
-                    const isChecked = mcqAnswers[qIdx] === optIdx;
-                    return (
-                      <label
-                        key={optIdx}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.6rem',
-                          cursor: 'pointer',
-                          padding: '0.5rem 0.7rem',
-                          borderRadius: '8px',
-                          background: isChecked ? '#EFF6FF' : '#FFFFFF',
-                          border: `1px solid ${isChecked ? '#93C5FD' : '#E2E8F0'}`,
-                          color: '#0F172A',
-                        }}
-                      >
-                        <input
-                          type="radio"
-                          name={`mcq_${qIdx}`}
-                          value={optIdx}
-                          checked={isChecked}
-                          onChange={() => setMcqAnswers((prev) => ({ ...prev, [qIdx]: optIdx }))}
-                        />
-                        <span>
-                          <strong>{OPTION_LETTERS[optIdx] || optIdx + 1}.</strong> {opt}
-                        </span>
-                      </label>
-                    );
-                  })}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.875rem' }}>
+                  {(q.options || []).map((opt, optIdx) => (
+                    <label key={optIdx} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer' }}>
+                      <input
+                        type="radio"
+                        name={`mcq_${qIdx}`}
+                        value={optIdx}
+                        checked={mcqAnswers[qIdx] === optIdx}
+                        onChange={() => setMcqAnswers((prev) => ({ ...prev, [qIdx]: optIdx }))}
+                      />
+                      <span>
+                        <strong>{OPTION_LETTERS[optIdx] || optIdx + 1}.</strong> {opt}
+                      </span>
+                    </label>
+                  ))}
                 </div>
               </div>
             ))
           ) : (
             <>
               {/* Question 1 */}
-              <div style={{ padding: '1.25rem', borderRadius: '8px', background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <p style={{ fontWeight: 600, fontSize: '0.94rem', color: '#0F172A', marginBottom: '0.85rem', marginTop: 0 }}>
+              <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
+                <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
                   1. Which HTTP status code represents a successful REST API request according to RFC standards?
                 </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.875rem' }}>
                   {['200 OK', '404 Not Found', '500 Server Error', '301 Moved'].map((opt) => (
-                    <label
-                      key={opt}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.55rem',
-                        cursor: 'pointer',
-                        padding: '0.45rem 0.65rem',
-                        borderRadius: '8px',
-                        background: examAnswers.q1 === opt ? '#EFF6FF' : '#FFFFFF',
-                        border: `1px solid ${examAnswers.q1 === opt ? '#93C5FD' : '#E2E8F0'}`,
-                      }}
-                    >
+                    <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
                       <input
                         type="radio"
                         name="q1"
@@ -630,8 +616,8 @@ export const StudentExamDashboard = () => {
               </div>
 
               {/* Question 2 */}
-              <div style={{ padding: '1.25rem', borderRadius: '8px', background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <p style={{ fontWeight: 600, fontSize: '0.94rem', color: '#0F172A', marginBottom: '0.85rem', marginTop: 0 }}>
+              <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
+                <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
                   2. Explain the purpose of real-time WebSocket communication in proctoring systems:
                 </p>
                 <textarea
@@ -644,25 +630,13 @@ export const StudentExamDashboard = () => {
               </div>
 
               {/* Question 3 */}
-              <div style={{ padding: '1.25rem', borderRadius: '8px', background: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-                <p style={{ fontWeight: 600, fontSize: '0.94rem', color: '#0F172A', marginBottom: '0.85rem', marginTop: 0 }}>
+              <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
+                <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
                   3. What security mechanism prevents unauthorized examinees from accessing teacher live endpoints?
                 </p>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.875rem' }}>
                   {['JWT Bearer Authorization', 'Cleartext cookies', 'Open CORS headers', 'Query strings'].map((opt) => (
-                    <label
-                      key={opt}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.55rem',
-                        cursor: 'pointer',
-                        padding: '0.45rem 0.65rem',
-                        borderRadius: '8px',
-                        background: examAnswers.q3 === opt ? '#EFF6FF' : '#FFFFFF',
-                        border: `1px solid ${examAnswers.q3 === opt ? '#93C5FD' : '#E2E8F0'}`,
-                      }}
-                    >
+                    <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
                       <input
                         type="radio"
                         name="q3"
@@ -685,29 +659,28 @@ export const StudentExamDashboard = () => {
                 alignItems: 'center',
                 gap: '0.5rem',
                 fontSize: '0.85rem',
-                color: '#166534',
+                color: 'var(--success)',
                 fontWeight: 600,
-                padding: '0.6rem 0.85rem',
-                background: '#F0FDF4',
-                border: '1px solid #BBF7D0',
-                borderRadius: '8px',
+                padding: '0.5rem 0.75rem',
+                background: 'var(--success-light)',
+                borderRadius: '6px',
               }}
             >
-              <CheckCircle size={16} color="#16A34A" />
+              <CheckCircle size={16} />
               <span>{savedStatus}</span>
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <Button type="submit" variant="secondary" size="md">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '0.5rem' }}>
+            <button type="submit" className="btn btn-secondary">
               Save Draft
-            </Button>
-            <Button type="button" variant="primary" size="md" onClick={handleFinishExam}>
+            </button>
+            <button type="button" className="btn btn-primary" onClick={handleFinishExam}>
               Submit Final Exam
-            </Button>
+            </button>
           </div>
         </form>
-      </Card>
+      </div>
     </div>
   );
 };
