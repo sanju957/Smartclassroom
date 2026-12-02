@@ -4,18 +4,7 @@
  * Features automatic keep-alive pings and connection state dispatch.
  */
 
-const getWsBaseUrl = () => {
-  const envWs = import.meta.env.VITE_WS_BASE_URL;
-  if (envWs && envWs.trim() !== '') {
-    return envWs.trim();
-  }
-  if (typeof window !== 'undefined' && window.location) {
-    const host = window.location.hostname || 'localhost';
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${protocol}//${host}:8000`;
-  }
-  return 'wss://localhost:8000';
-};
+import { getWsBaseUrl } from './api';
 
 const WS_BASE_URL = getWsBaseUrl();
 

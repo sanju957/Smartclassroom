@@ -3,10 +3,10 @@
  * Handles base URLs, JWT injection, RFC 7807 problem details parsing, and auth expiration.
  */
 
-const getApiBaseUrl = () => {
-  const envUrl = import.meta.env.VITE_API_BASE_URL;
+export const getApiBaseUrl = () => {
+  const envUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
   if (envUrl && envUrl.trim() !== '') {
-    return envUrl.trim();
+    return envUrl.trim().replace(/\/+$/, '');
   }
   if (typeof window !== 'undefined' && window.location) {
     const host = window.location.hostname || 'localhost';
@@ -14,6 +14,27 @@ const getApiBaseUrl = () => {
     return `${protocol}//${host}:8000`;
   }
   return 'https://localhost:8000';
+};
+
+export const getWsBaseUrl = () => {
+  const envWs = import.meta.env.VITE_WS_BASE_URL;
+  if (envWs && envWs.trim() !== '') {
+    return envWs.trim().replace(/\/+$/, '');
+  }
+  const envApi = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
+  if (envApi && envApi.trim() !== '') {
+    return envApi
+      .trim()
+      .replace(/\/+$/, '')
+      .replace(/^https:\/\//i, 'wss://')
+      .replace(/^http:\/\//i, 'ws://');
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const host = window.location.hostname || 'localhost';
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${protocol}//${host}:8000`;
+  }
+  return 'wss://localhost:8000';
 };
 
 const API_BASE_URL = getApiBaseUrl();

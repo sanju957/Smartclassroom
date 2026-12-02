@@ -8,6 +8,8 @@
  * 2. BroadcastChannel (`exam_screen_stream_<examId>`) for instant zero-dependency local tab loopback
  */
 
+import { getWsBaseUrl } from './api';
+
 const DEFAULT_STUN_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
@@ -57,10 +59,8 @@ const flushIceCandidates = async (pc, queue) => {
 };
 
 const getWsSignalingUrl = (examId, studentId) => {
-  const host = typeof window !== 'undefined' && window.location.hostname ? window.location.hostname : 'localhost';
-  const protocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const base = import.meta.env.VITE_WS_BASE_URL || `${protocol}//${host}:8000`;
-  return `${base.replace(/\/$/, '')}/ws/signaling/${examId}/${studentId}`;
+  const base = getWsBaseUrl();
+  return `${base.replace(/\/+$/, '')}/ws/signaling/${examId}/${studentId}`;
 };
 
 class ScreenShareManager {
