@@ -1,0 +1,153 @@
+"""Tests for Examination Management APIs."""
+
+import sys
+import uuid
+from pathlib import Path
+from bson import ObjectId
+import pytest
+from fastapi.testclient import TestClient
+
+# Ensure backend root is on sys.path
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+from app.main import app
+
+
+def get_authenticated_teacher_client(client: TestClient, teacher_name: str = "Prof. Turing"):
+    """Helper to register and login a test teacher, returning auth headers and teacher ID."""
+    unique = uuid.uuid4().hex[:8]
+    email = f"exam_prof_{unique}@university.edu"
+    password = "SecurePassword123!"
+
+    # Register
+    reg_res = client.post(
+        "/auth/register",
+        json={"name": teacher_name, "email": email, "password": password, "role": "teacher"},
+    )
+    assert reg_res.status_code == 201
+    teacher_id = reg_res.json()["id"]
+
+    # Login
+    login_res = client.post("/auth/login", json={"email": email, "password": password})
+    assert login_res.status_code == 200
+    token = login_res.json()["access_token"]
+
+    return {"Authorization": f"Bearer {token}"}, teacher_id
+
+
+def test_create_exam_success():
+    """Verify teacher can create a new examination."""
+    with TestClient(app) as client:
+        headers, teacher_id = get_authenticated_teacher_client(client, "Prof. Gauss")
+
+        payload = {
+            "title": "Mathematics 101 Midterm",
+            "duration": 60,
+        }
+        response = client.post("/exams", json=payload, headers=headers)
+        assert response.status_code == 201, response.text
+        data = response.json()
+        assert data["title"] == "Mathematics 101 Midterm"
+        assert data["duration"] == 60
+        assert data["status"] == "scheduled"
+        assert data["teacher_id"] == teacher_id
+        assert "id" in data
+
+
+def test_create_exam_unauthorized():
+    """Verify unauthenticated request cannot create exam."""
+    with TestClient(app) as client:
+        payload = {"title": "Unauthorized Exam", "duration": 45}
+        response = client.post("/exams", json=payload)
+        assert response.status_code == 401
+
+
+def test_list_exams():
+    """Verify teacher can list only their own exams."""
+    with TestClient(app) as client:
+        headers_1, teacher_id_1 = get_authenticated_teacher_client(client, "Prof. Newton")
+        headers_2, teacher_id_2 = get_authenticated_teacher_client(client, "Prof. Leibniz")
+
+        # Teacher 1 creates 2 exams
+        client.post("/exams", json={"title": "Calculus I", "duration": 90}, headers=headers_1)
+        client.post("/exams", json={"title": "Calculus II", "duration": 90}, headers=headers_1)
+
+        # Teacher 2 creates 1 exam
+        client.post("/exams", json={"title": "Binary Systems", "duration": 45}, headers=headers_2)
+
+        # Teacher 1 lists exams
+        res1 = client.get("/exams", headers=headers_1)
+        assert res1.status_code == 200
+        exams1 = res1.json()
+        assert len(exams1) >= 2
+        for ex in exams1:
+            assert ex["teacher_id"] == teacher_id_1
+
+        # Teacher 2 lists exams
+        res2 = client.get("/exams", headers=headers_2)
+        assert res2.status_code == 200
+        exams2 = res2.json()
+        assert any(ex["title"] == "Binary Systems" for ex in exams2)
+        assert all(ex["teacher_id"] == teacher_id_2 for ex in exams2)
+
+
+def test_get_single_exam():
+    """Verify retrieving single exam, ownership verification, and invalid ID handling."""
+    with TestClient(app) as client:
+        headers_owner, _ = get_authenticated_teacher_client(client, "Prof. Owner")
+        headers_other, _ = get_authenticated_teacher_client(client, "Prof. Other")
+
+        # Create exam
+        create_res = client.post("/exams", json={"title": "Algorithms 301", "duration": 120}, headers=headers_owner)
+        exam_id = create_res.json()["id"]
+
+        # Owner retrieves exam -> 200
+        res = client.get(f"/exams/{exam_id}", headers=headers_owner)
+        assert res.status_code == 200
+        assert res.json()["title"] == "Algorithms 301"
+
+        # Another teacher attempts to retrieve -> 403 Forbidden
+        res_forbidden = client.get(f"/exams/{exam_id}", headers=headers_other)
+        assert res_forbidden.status_code == 403
+
+        # Non-existent valid ObjectId -> 404 Not Found
+        fake_id = str(ObjectId())
+        res_not_found = client.get(f"/exams/{fake_id}", headers=headers_owner)
+        assert res_not_found.status_code == 404
+
+        # Malformed ID string -> 400 Bad Request
+        res_bad_id = client.get("/exams/invalid-object-id", headers=headers_owner)
+        assert res_bad_id.status_code == 400
+
+
+def test_update_exam_status():
+    """Verify updating exam status and validation."""
+    with TestClient(app) as client:
+        headers_owner, _ = get_authenticated_teacher_client(client, "Prof. Tester")
+        headers_other, _ = get_authenticated_teacher_client(client, "Prof. Intruder")
+
+        # Create exam
+        create_res = client.post("/exams", json={"title": "Data Structures", "duration": 60}, headers=headers_owner)
+        exam_id = create_res.json()["id"]
+        assert create_res.json()["status"] == "scheduled"
+
+        # Update status to 'active' -> 200
+        res_active = client.patch(f"/exams/{exam_id}/status", json={"status": "active"}, headers=headers_owner)
+        assert res_active.status_code == 200
+        assert res_active.json()["status"] == "active"
+
+        # Update status to 'completed' -> 200
+        res_completed = client.patch(f"/exams/{exam_id}/status", json={"status": "completed"}, headers=headers_owner)
+        assert res_completed.status_code == 200
+        assert res_completed.json()["status"] == "completed"
+
+        # Invalid status option -> 400 Bad Request
+        res_invalid = client.patch(f"/exams/{exam_id}/status", json={"status": "flying"}, headers=headers_owner)
+        assert res_invalid.status_code == 400
+        assert "invalid status" in res_invalid.json()["detail"].lower()
+
+        # Another teacher attempts to update -> 403 Forbidden
+        res_forbidden = client.patch(f"/exams/{exam_id}/status", json={"status": "cancelled"}, headers=headers_other)
+        assert res_forbidden.status_code == 403

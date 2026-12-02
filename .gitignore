@@ -1,8 +1,14 @@
 # Environment & Local Secrets
 .env
+backend/.env
+frontend/.env
 .env.local
 .env.*.local
 *.env
+
+# SSL/TLS Certificates & Private Keys
+*.pem
+*.key
 
 # Python
 __pycache__/

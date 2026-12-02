@@ -9,8 +9,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "lucide-react": "^1.65.0",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
     "@types/react": "^18.2.66",
@@ -19,4 +21,3 @@
     "vite": "^5.2.0"
   }
 }
-
