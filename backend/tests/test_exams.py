@@ -189,3 +189,87 @@ def test_exam_code_generation_and_lookup():
         assert res_invalid.status_code == 404
         assert "invalid exam code" in res_invalid.json()["detail"].lower()
 
+
+def test_generate_questions_and_answer_key_security():
+    """Verify GATE/multi-subject question generator, teacher answer key, and student answer stripping."""
+    with TestClient(app) as client:
+        headers_owner, _ = get_authenticated_teacher_client(client, "Prof. GateSetter")
+        headers_other, _ = get_authenticated_teacher_client(client, "Prof. Outsider")
+
+        # 1. Generate GATE-level Linked List questions
+        gen_dsa = client.post(
+            "/api/exams/generate-questions",
+            json={
+                "subject": "Data Structures - Linked List",
+                "num_questions": 5,
+                "difficulty_level": "gate",
+            },
+            headers=headers_owner,
+        )
+        assert gen_dsa.status_code == 200, gen_dsa.text
+        dsa_payload = gen_dsa.json()
+        assert len(dsa_payload["questions"]) == 5
+        for q in dsa_payload["questions"]:
+            assert len(q["options"]) == 4
+            assert 0 <= q["correct_index"] < 4
+            assert q["explanation"]
+            assert any(k in q["question"].lower() for k in ("linked", "list", "node", "pointer", "cycle"))
+
+        # 2. Generate engaging_wit Indian History questions
+        gen_hist = client.post(
+            "/exams/generate-questions",
+            json={
+                "subject": "Indian History",
+                "num_questions": 4,
+                "difficulty_level": "engaging_wit",
+            },
+            headers=headers_owner,
+        )
+        assert gen_hist.status_code == 200, gen_hist.text
+        assert len(gen_hist.json()["questions"]) == 4
+
+        # 3. Create exam with generated questions
+        create_res = client.post(
+            "/exams",
+            json={
+                "title": "CS201 GATE Linked Lists Assessment",
+                "duration": 45,
+                "subject": "Data Structures - Linked List",
+                "num_questions": 5,
+                "difficulty_level": "gate",
+                "questions": dsa_payload["questions"],
+            },
+            headers=headers_owner,
+        )
+        assert create_res.status_code == 201, create_res.text
+        exam_data = create_res.json()
+        exam_id = exam_data["id"]
+        exam_code = exam_data["exam_code"]
+        assert exam_data["question_count"] == 5
+
+        # 4. Student endpoints must NOT leak correct_index or explanation
+        student_code_res = client.get(f"/exams/code/{exam_code}")
+        assert student_code_res.status_code == 200
+        for sq in student_code_res.json()["questions"]:
+            assert "correct_index" not in sq
+            assert "explanation" not in sq
+
+        student_paper_res = client.get(f"/exams/{exam_id}/paper")
+        assert student_paper_res.status_code == 200
+        assert len(student_paper_res.json()["questions"]) == 5
+        for sq in student_paper_res.json()["questions"]:
+            assert "correct_index" not in sq
+            assert "explanation" not in sq
+
+        # 5. Teacher Answer Key endpoint returns full answers & explanations
+        key_res = client.get(f"/api/exams/{exam_id}/answer-key", headers=headers_owner)
+        assert key_res.status_code == 200, key_res.text
+        key_data = key_res.json()
+        assert key_data["total_questions"] == 5
+        assert key_data["questions"][0]["correct_letter"] in ("A", "B", "C", "D")
+        assert key_data["questions"][0]["explanation"]
+
+        # 6. Cross-teacher answer key access is forbidden
+        forbidden_res = client.get(f"/api/exams/{exam_id}/answer-key", headers=headers_other)
+        assert forbidden_res.status_code == 403
+

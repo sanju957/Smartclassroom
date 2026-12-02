@@ -9,8 +9,24 @@ export const examService = {
     return api.post('/exams', examData);
   },
 
+  async generateQuestions({ subject, num_questions, difficulty_level }) {
+    return api.post('/api/exams/generate-questions', {
+      subject,
+      num_questions: Number(num_questions) || 10,
+      difficulty_level: difficulty_level || 'semester',
+    });
+  },
+
   async getExam(examId) {
     return api.get(`/exams/${examId}`);
+  },
+
+  async getAnswerKey(examId) {
+    return api.get(`/api/exams/${examId}/answer-key`);
+  },
+
+  async getExamPaper(examId) {
+    return api.get(`/api/exams/${examId}/paper`);
   },
 
   async updateExamStatus(examId, status) {
@@ -34,4 +50,3 @@ export const examService = {
 };
 
 export default examService;
-

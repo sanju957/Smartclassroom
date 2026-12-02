@@ -22,6 +22,7 @@ import {
   Check,
   Link2,
   X,
+  FileText,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import examService from '../../services/examService';
@@ -30,7 +31,8 @@ import { ExamWebSocketClient } from '../../services/websocketService';
 import screenShareService from '../../services/screenShareService';
 import StatCard from '../../components/common/StatCard';
 import StatusBadge from '../../components/common/StatusBadge';
-import Modal from '../../components/common/Modal';
+import ExamBuilderModal from '../../components/teacher/ExamBuilderModal';
+import AnswerKeyModal from '../../components/teacher/AnswerKeyModal';
 
 // Helper component to reliably attach a student's MediaStream to an isolated video element
 const WorkstationTileVideo = ({ stream }) => {
@@ -99,15 +101,9 @@ export const TeacherDashboard = () => {
   const screenReceiverRef = useRef(null);
   const modalVideoContainerRef = useRef(null);
 
-  // Create Exam Modal
+  // Create Exam & Answer Key Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [newExam, setNewExam] = useState({
-    title: '',
-    duration: 60,
-    start_time: '',
-    end_time: '',
-  });
+  const [answerKeyExamId, setAnswerKeyExamId] = useState(null);
 
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -386,11 +382,6 @@ export const TeacherDashboard = () => {
     };
   }, [selectedExamId, token]);
 
-  const formatDatetimeLocal = (d) => {
-    const pad = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  };
-
   const toggleModalFullscreen = async () => {
     try {
       if (!document.fullscreenElement) {
@@ -417,31 +408,6 @@ export const TeacherDashboard = () => {
     ? cameraStreams[focusedStudentId] || (focusedStudent ? cameraStreams[focusedStudent.student_identifier] : null)
     : null;
   const focusedStream = focusedScreen || focusedCamera;
-
-  const handleCreateExam = async (e) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      const payload = {
-        title: newExam.title.trim(),
-        duration: Number(newExam.duration),
-      };
-      if (newExam.start_time) {
-        payload.start_time = new Date(newExam.start_time).toISOString();
-      }
-      if (newExam.end_time) {
-        payload.end_time = new Date(newExam.end_time).toISOString();
-      }
-      await examService.createExam(payload);
-      setIsModalOpen(false);
-      setNewExam({ title: '', duration: 60, start_time: '', end_time: '' });
-      await loadDashboardData();
-    } catch (err) {
-      alert(`Failed to create exam: ${err.problem?.detail || err.message}`);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const handleAcknowledgeAlert = async (alertId) => {
     try {
@@ -510,17 +476,7 @@ export const TeacherDashboard = () => {
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => {
-              const now = new Date();
-              const end = new Date(now.getTime() + 60 * 60 * 1000);
-              setNewExam({
-                title: '',
-                duration: 60,
-                start_time: formatDatetimeLocal(now),
-                end_time: formatDatetimeLocal(end),
-              });
-              setIsModalOpen(true);
-            }}
+            onClick={() => setIsModalOpen(true)}
           >
             <Plus size={16} />
             <span>New Examination</span>
@@ -699,14 +655,25 @@ export const TeacherDashboard = () => {
             })()}
 
             {selectedExamId && (
-              <Link
-                to={`/teacher/monitoring?exam_id=${selectedExamId}`}
-                className="btn btn-primary btn-sm"
-                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
-              >
-                <span>Enter Live Classroom</span>
-                <ArrowRight size={14} />
-              </Link>
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setAnswerKeyExamId(selectedExamId)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
+                >
+                  <FileText size={14} />
+                  <span>Answer Key</span>
+                </button>
+                <Link
+                  to={`/teacher/monitoring?exam_id=${selectedExamId}`}
+                  className="btn btn-primary btn-sm"
+                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
+                >
+                  <span>Enter Live Classroom</span>
+                  <ArrowRight size={14} />
+                </Link>
+              </>
             )}
           </div>
         </div>
@@ -1307,6 +1274,14 @@ export const TeacherDashboard = () => {
                           >
                             <Users size={14} />
                           </Link>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setAnswerKeyExamId(examId)}
+                            title="View Answer Key & Solutions"
+                          >
+                            <FileText size={14} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1318,88 +1293,21 @@ export const TeacherDashboard = () => {
         )}
       </div>
 
-      {/* Schedule Exam Modal */}
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Schedule Examination">
-        <form onSubmit={handleCreateExam} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <div className="form-group">
-            <label className="form-label" htmlFor="dash_modal_title">
-              Examination Title
-            </label>
-            <input
-              id="dash_modal_title"
-              type="text"
-              required
-              minLength={2}
-              maxLength={200}
-              placeholder="e.g. CS101: Midterm Examination"
-              value={newExam.title}
-              onChange={(e) => setNewExam({ ...newExam, title: e.target.value })}
-              className="form-control"
-            />
-          </div>
+      {/* Upgraded Multi-Subject & GATE Exam Builder Modal */}
+      <ExamBuilderModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onCreated={async () => {
+          await loadDashboardData();
+        }}
+      />
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="dash_modal_duration">
-              Duration (minutes)
-            </label>
-            <input
-              id="dash_modal_duration"
-              type="number"
-              min="1"
-              max="600"
-              required
-              value={newExam.duration}
-              onChange={(e) => setNewExam({ ...newExam, duration: e.target.value })}
-              className="form-control"
-            />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div className="form-group">
-              <label className="form-label" htmlFor="dash_modal_start">
-                Start Time
-              </label>
-              <input
-                id="dash_modal_start"
-                type="datetime-local"
-                value={newExam.start_time}
-                onChange={(e) => setNewExam({ ...newExam, start_time: e.target.value })}
-                className="form-control"
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="dash_modal_end">
-                End Time
-              </label>
-              <input
-                id="dash_modal_end"
-                type="datetime-local"
-                value={newExam.end_time}
-                onChange={(e) => setNewExam({ ...newExam, end_time: e.target.value })}
-                className="form-control"
-              />
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setIsModalOpen(false)}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Creating...' : 'Create Examination'}
-            </button>
-          </div>
-        </form>
-      </Modal>
+      {/* Answer Key & Solutions Modal */}
+      <AnswerKeyModal
+        isOpen={Boolean(answerKeyExamId)}
+        onClose={() => setAnswerKeyExamId(null)}
+        examId={answerKeyExamId}
+      />
 
       {/* Focused Student Live Screen Preview Modal */}
       {isVideoModalOpen && focusedStudent && (

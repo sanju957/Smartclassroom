@@ -1,8 +1,33 @@
 """Pydantic Schemas for Examination Management."""
 
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
+
+
+class ExamQuestionSchema(BaseModel):
+    """Full question representation stored in MongoDB and exposed to teachers."""
+
+    question: str = Field(..., min_length=2)
+    options: List[str] = Field(..., min_length=2, max_length=6)
+    correct_index: int = Field(0, ge=0, le=5)
+    explanation: str = ""
+
+
+class StudentExamQuestionSchema(BaseModel):
+    """Sanitized question returned to examinees without answer keys or explanations."""
+
+    index: int
+    question: str
+    options: List[str]
+
+
+class GenerateQuestionsRequest(BaseModel):
+    """Payload for generating researched MCQs on a subject and difficulty level."""
+
+    subject: str = Field(..., min_length=2, max_length=200)
+    num_questions: int = Field(default=10, ge=1, le=50)
+    difficulty_level: str = Field(default="semester")
 
 
 class ExamCreateRequest(BaseModel):
@@ -11,6 +36,10 @@ class ExamCreateRequest(BaseModel):
     title: str = Field(..., min_length=2, max_length=200)
     duration: int = Field(..., gt=0, description="Duration in minutes")
     teacher_id: Optional[str] = None
+    subject: Optional[str] = Field(default="General Computer Science", max_length=200)
+    num_questions: int = Field(default=10, ge=1, le=50)
+    difficulty_level: str = Field(default="semester")
+    questions: Optional[List[ExamQuestionSchema]] = None
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
 
@@ -30,6 +59,10 @@ class ExamResponse(BaseModel):
     status: str
     teacher_id: str
     exam_code: Optional[str] = None
+    subject: Optional[str] = None
+    num_questions: int = 10
+    difficulty_level: str = "semester"
+    question_count: int = 0
     start_time: Optional[datetime] = None
     end_time: Optional[datetime] = None
     created_at: Optional[datetime] = None

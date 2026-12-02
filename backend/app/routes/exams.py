@@ -14,6 +14,7 @@ from app.schemas.exam import (
     ExamCreateRequest,
     ExamResponse,
     ExamStatusUpdateRequest,
+    GenerateQuestionsRequest,
 )
 from app.schemas.alert import AlertResponse
 from app.schemas.device import DeviceResponse
@@ -21,14 +22,66 @@ from app.schemas.event import MonitoringEventResponse
 from app.schemas.teacher import TeacherResponse
 from app.services.alert_service import alert_service
 from app.services.event_service import event_service
+from app.services.question_generator import VALID_DIFFICULTIES, generate_questions
 from app.websocket.manager import ws_manager
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/exams", tags=["Examinations"])
+api_router = APIRouter(prefix="/api/exams", tags=["Examinations API"])
 
 VALID_STATUSES = {"scheduled", "active", "completed", "cancelled"}
 EXAM_CODE_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"]
+
+
+def _build_exam_response(exam_obj, exam_id: Optional[str] = None, code: Optional[str] = None) -> ExamResponse:
+    """Construct ExamResponse consistently from either an Exam model or Mongo document."""
+    if isinstance(exam_obj, dict):
+        questions = exam_obj.get("questions") or []
+        return ExamResponse(
+            id=str(exam_id or exam_obj["_id"]),
+            title=exam_obj["title"],
+            duration=exam_obj["duration"],
+            status=exam_obj["status"],
+            teacher_id=exam_obj["teacher_id"],
+            exam_code=code if code is not None else exam_obj.get("exam_code"),
+            subject=exam_obj.get("subject") or "General Computer Science",
+            num_questions=exam_obj.get("num_questions") or (len(questions) if questions else 10),
+            difficulty_level=exam_obj.get("difficulty_level") or "semester",
+            question_count=len(questions),
+            start_time=exam_obj.get("start_time"),
+            end_time=exam_obj.get("end_time"),
+            created_at=exam_obj.get("created_at"),
+        )
+    questions = exam_obj.questions or []
+    return ExamResponse(
+        id=str(exam_id or exam_obj.id),
+        title=exam_obj.title,
+        duration=exam_obj.duration,
+        status=exam_obj.status,
+        teacher_id=exam_obj.teacher_id,
+        exam_code=code if code is not None else exam_obj.exam_code,
+        subject=exam_obj.subject or "General Computer Science",
+        num_questions=exam_obj.num_questions or 10,
+        difficulty_level=exam_obj.difficulty_level or "semester",
+        question_count=len(questions),
+        start_time=exam_obj.start_time,
+        end_time=exam_obj.end_time,
+        created_at=exam_obj.created_at,
+    )
+
+
+def _sanitize_questions_for_student(questions: list) -> list:
+    """Return questions without correct_index or explanation so students cannot inspect answers."""
+    sanitized = []
+    for idx, q in enumerate(questions or []):
+        sanitized.append({
+            "index": idx,
+            "question": q.get("question", ""),
+            "options": list(q.get("options", [])),
+        })
+    return sanitized
 
 
 async def generate_unique_exam_code(db) -> str:
@@ -72,6 +125,12 @@ async def create_exam(
     # Generate unique human-friendly exam code
     exam_code = await generate_unique_exam_code(db)
 
+    normalized_diff = (payload.difficulty_level or "semester").strip().lower()
+    if normalized_diff not in VALID_DIFFICULTIES:
+        normalized_diff = "semester"
+
+    stored_questions = [q.model_dump() for q in payload.questions] if payload.questions else []
+
     # Initialize Exam model
     exam = Exam(
         title=payload.title.strip(),
@@ -79,6 +138,10 @@ async def create_exam(
         teacher_id=current_teacher.id,
         status="scheduled",
         exam_code=exam_code,
+        subject=(payload.subject or "General Computer Science").strip(),
+        num_questions=payload.num_questions or (len(stored_questions) if stored_questions else 10),
+        difficulty_level=normalized_diff,
+        questions=stored_questions,
         start_time=payload.start_time,
         end_time=payload.end_time,
     )
@@ -88,16 +151,28 @@ async def create_exam(
 
     logger.info("Exam created: %s (ID: %s, Code: %s, Teacher: %s)", exam.title, exam.id, exam.exam_code, current_teacher.id)
 
-    return ExamResponse(
-        id=str(exam.id),
-        title=exam.title,
-        duration=exam.duration,
-        status=exam.status,
-        teacher_id=exam.teacher_id,
-        exam_code=exam.exam_code,
-        start_time=exam.start_time,
-        end_time=exam.end_time,
-        created_at=exam.created_at,
+    return _build_exam_response(exam)
+
+
+@router.post(
+    "/generate-questions",
+    status_code=status.HTTP_200_OK,
+    summary="Generate researched MCQs for an examination",
+)
+@api_router.post(
+    "/generate-questions",
+    status_code=status.HTTP_200_OK,
+    summary="Generate researched MCQs for an examination",
+)
+async def generate_exam_questions(
+    payload: GenerateQuestionsRequest,
+    current_teacher: TeacherResponse = Depends(get_current_teacher),
+):
+    """Generate topic-accurate MCQs matching subject, question count, and difficulty level."""
+    return await generate_questions(
+        subject=payload.subject,
+        num_questions=payload.num_questions,
+        difficulty_level=payload.difficulty_level,
     )
 
 
@@ -128,19 +203,7 @@ async def list_exams(
             code = await generate_unique_exam_code(db)
             await db["exams"].update_one({"_id": doc["_id"]}, {"$set": {"exam_code": code}})
 
-        exams.append(
-            ExamResponse(
-                id=str(doc["_id"]),
-                title=doc["title"],
-                duration=doc["duration"],
-                status=doc["status"],
-                teacher_id=doc["teacher_id"],
-                exam_code=code,
-                start_time=doc.get("start_time"),
-                end_time=doc.get("end_time"),
-                created_at=doc.get("created_at"),
-            )
-        )
+        exams.append(_build_exam_response(doc, code=code))
 
     return exams
 
@@ -151,7 +214,7 @@ async def list_exams(
     summary="Look up exam details by student exam code",
 )
 async def get_exam_by_code(exam_code: str):
-    """Public endpoint to verify and retrieve exam info by exam_code."""
+    """Public endpoint to verify and retrieve exam info by exam_code (answers stripped)."""
     db = db_manager.get_database()
     if db is None:
         raise HTTPException(
@@ -171,8 +234,117 @@ async def get_exam_by_code(exam_code: str):
         "exam_id": str(doc["_id"]),
         "exam_code": doc.get("exam_code", code),
         "title": doc["title"],
+        "subject": doc.get("subject") or "General Computer Science",
+        "difficulty_level": doc.get("difficulty_level") or "semester",
+        "num_questions": doc.get("num_questions") or len(doc.get("questions") or []),
         "status": doc.get("status", "scheduled"),
         "duration": doc.get("duration", 60),
+        "questions": _sanitize_questions_for_student(doc.get("questions") or []),
+    }
+
+
+@router.get(
+    "/{exam_id}/paper",
+    status_code=status.HTTP_200_OK,
+    summary="Fetch student-safe exam paper without answer key",
+)
+@api_router.get(
+    "/{exam_id}/paper",
+    status_code=status.HTTP_200_OK,
+    summary="Fetch student-safe exam paper without answer key",
+)
+async def get_student_exam_paper(exam_id: str):
+    """Return examination questions for examinees with correct_index and explanation removed."""
+    db = db_manager.get_database()
+    if db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service is unavailable",
+        )
+
+    oid = parse_object_id(exam_id)
+    exam_doc = await db["exams"].find_one({"_id": oid})
+    if not exam_doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Exam not found",
+        )
+
+    questions = exam_doc.get("questions") or []
+    return {
+        "exam_id": str(exam_doc["_id"]),
+        "exam_code": exam_doc.get("exam_code"),
+        "title": exam_doc["title"],
+        "subject": exam_doc.get("subject") or "General Computer Science",
+        "difficulty_level": exam_doc.get("difficulty_level") or "semester",
+        "duration": exam_doc.get("duration", 60),
+        "status": exam_doc.get("status", "scheduled"),
+        "questions": _sanitize_questions_for_student(questions),
+    }
+
+
+@router.get(
+    "/{exam_id}/answer-key",
+    status_code=status.HTTP_200_OK,
+    summary="Get complete question paper, answer key, and explanations (Teacher only)",
+)
+@api_router.get(
+    "/{exam_id}/answer-key",
+    status_code=status.HTTP_200_OK,
+    summary="Get complete question paper, answer key, and explanations (Teacher only)",
+)
+async def get_exam_answer_key(
+    exam_id: str,
+    current_teacher: TeacherResponse = Depends(get_current_teacher),
+):
+    """Return complete questions, correct answers (A/B/C/D + text), and explanations for the owning teacher."""
+    db = db_manager.get_database()
+    if db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service is unavailable",
+        )
+
+    oid = parse_object_id(exam_id)
+    exam_doc = await db["exams"].find_one({"_id": oid})
+    if not exam_doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Exam not found",
+        )
+
+    if exam_doc["teacher_id"] != current_teacher.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to this exam's answer key",
+        )
+
+    raw_questions = exam_doc.get("questions") or []
+    formatted_questions = []
+    for idx, q in enumerate(raw_questions):
+        opts = list(q.get("options", []))
+        c_idx = int(q.get("correct_index", 0)) if opts else 0
+        if c_idx < 0 or c_idx >= len(opts):
+            c_idx = 0
+        formatted_questions.append({
+            "number": idx + 1,
+            "question": q.get("question", ""),
+            "options": opts,
+            "correct_index": c_idx,
+            "correct_letter": OPTION_LETTERS[c_idx] if c_idx < len(OPTION_LETTERS) else "A",
+            "correct_answer": opts[c_idx] if opts else "",
+            "explanation": q.get("explanation", ""),
+        })
+
+    return {
+        "exam_id": str(exam_doc["_id"]),
+        "title": exam_doc["title"],
+        "subject": exam_doc.get("subject") or "General Computer Science",
+        "difficulty_level": exam_doc.get("difficulty_level") or "semester",
+        "exam_code": exam_doc.get("exam_code"),
+        "duration": exam_doc.get("duration", 60),
+        "total_questions": len(formatted_questions),
+        "questions": formatted_questions,
     }
 
 
@@ -215,17 +387,7 @@ async def get_exam(
         code = await generate_unique_exam_code(db)
         await db["exams"].update_one({"_id": exam_doc["_id"]}, {"$set": {"exam_code": code}})
 
-    return ExamResponse(
-        id=str(exam_doc["_id"]),
-        title=exam_doc["title"],
-        duration=exam_doc["duration"],
-        status=exam_doc["status"],
-        teacher_id=exam_doc["teacher_id"],
-        exam_code=code,
-        start_time=exam_doc.get("start_time"),
-        end_time=exam_doc.get("end_time"),
-        created_at=exam_doc.get("created_at"),
-    )
+    return _build_exam_response(exam_doc, code=code)
 
 
 
@@ -300,17 +462,7 @@ async def update_exam_status(
         },
     )
 
-    return ExamResponse(
-        id=str(exam_doc["_id"]),
-        title=exam_doc["title"],
-        duration=exam_doc["duration"],
-        status=exam_doc["status"],
-        teacher_id=exam_doc["teacher_id"],
-        exam_code=exam_doc.get("exam_code"),
-        start_time=exam_doc.get("start_time"),
-        end_time=exam_doc.get("end_time"),
-        created_at=exam_doc.get("created_at"),
-    )
+    return _build_exam_response(exam_doc)
 
 
 

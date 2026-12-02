@@ -849,9 +849,18 @@ export const LiveMonitoringPage = () => {
                       key={sId}
                       className={`workstation-card ${isSelected ? 'active-selected' : ''}`}
                       onClick={() => setSelectedStudentId(isSelected ? null : sId)}
-                      style={{ cursor: 'pointer' }}
+                      style={{
+                        cursor: 'pointer',
+                        border: !isSelected
+                          ? statusInfo.label === 'Alert'
+                            ? '2px solid #DC2626'
+                            : statusInfo.label === 'Warning'
+                            ? '2px solid #D97706'
+                            : undefined
+                          : undefined,
+                      }}
                     >
-                      {/* Top Workstation Display Tile (Google Meet Tile) */}
+                      {/* Top Workstation Display Tile (Google Meet 16:9 Tile) */}
                       <div className="workstation-preview-box">
                         {hasScreen && hasCamera ? (
                           <div style={{ width: '100%', height: '100%', flex: 1, minHeight: 0, position: 'relative' }}>
@@ -865,7 +874,7 @@ export const LiveMonitoringPage = () => {
                                 left: '8px',
                                 padding: '0.15rem 0.5rem',
                                 borderRadius: '4px',
-                                background: 'rgba(46, 125, 50, 0.9)',
+                                background: 'rgba(21, 128, 61, 0.9)',
                                 color: '#ffffff',
                                 fontSize: '0.68rem',
                                 fontWeight: 700,
@@ -924,7 +933,7 @@ export const LiveMonitoringPage = () => {
                                 right: '8px',
                                 padding: '0.15rem 0.5rem',
                                 borderRadius: '4px',
-                                background: 'rgba(46, 125, 50, 0.9)',
+                                background: 'rgba(21, 128, 61, 0.9)',
                                 color: '#ffffff',
                                 fontSize: '0.68rem',
                                 fontWeight: 700,
@@ -945,7 +954,7 @@ export const LiveMonitoringPage = () => {
                                 left: '8px',
                                 padding: '0.12rem 0.45rem',
                                 borderRadius: '4px',
-                                background: 'rgba(0, 0, 0, 0.6)',
+                                background: 'rgba(15, 23, 42, 0.72)',
                                 color: '#cbd5e1',
                                 fontSize: '0.62rem',
                                 zIndex: 2,
@@ -965,7 +974,7 @@ export const LiveMonitoringPage = () => {
                                 right: '8px',
                                 padding: '0.15rem 0.5rem',
                                 borderRadius: '4px',
-                                background: 'rgba(46, 125, 50, 0.9)',
+                                background: 'rgba(21, 128, 61, 0.9)',
                                 color: '#ffffff',
                                 fontSize: '0.7rem',
                                 fontWeight: 700,
@@ -980,7 +989,7 @@ export const LiveMonitoringPage = () => {
                             </div>
                           </div>
                         ) : (
-                          /* Genuine "Not Shared" Display (Rule D Requirement) */
+                          /* Genuine "Not Shared" Display on Dark-Slate Meet Frame */
                           <div
                             style={{
                               display: 'flex',
@@ -988,7 +997,7 @@ export const LiveMonitoringPage = () => {
                               alignItems: 'center',
                               justifyContent: 'center',
                               gap: '0.35rem',
-                              color: 'var(--text-muted)',
+                              color: '#CBD5E1',
                               padding: '1rem',
                               textAlign: 'center',
                             }}
@@ -998,24 +1007,31 @@ export const LiveMonitoringPage = () => {
                                 width: '38px',
                                 height: '38px',
                                 borderRadius: '50%',
-                                background: 'var(--primary-subtle)',
-                                border: '1px solid var(--primary-border)',
+                                background: 'rgba(15, 118, 110, 0.25)',
+                                border: '1px solid rgba(153, 246, 228, 0.35)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: 'var(--primary)',
+                                color: '#99F6E4',
                               }}
                             >
-                              <Laptop size={20} />
+                              <Laptop size={19} />
                             </div>
-                            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#F8FAFC' }}>
                               Not Shared
                             </span>
-                            <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
+                            <span style={{ fontSize: '0.7rem', color: '#94A3B8' }}>
                               No active screen or camera
                             </span>
                           </div>
                         )}
+
+                        {/* Translucent Bottom-Left Meet Name & USN Pill */}
+                        <div className="workstation-name-pill">
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {student.student_name} &middot; {student.student_identifier}
+                          </span>
+                        </div>
                       </div>
 
                       {/* Workstation Info & Metadata */}

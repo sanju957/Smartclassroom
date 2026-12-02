@@ -13,8 +13,11 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useStudent } from '../../context/StudentContext';
+import examService from '../../services/examService';
 import StatusBadge from '../../components/common/StatusBadge';
 import screenShareService from '../../services/screenShareService';
+
+const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 export const StudentExamDashboard = () => {
   const navigate = useNavigate();
@@ -32,11 +35,26 @@ export const StudentExamDashboard = () => {
   const [cameraStream, setCameraStream] = useState(null);
   const cameraVideoRef = useRef(null);
 
+  const [examPaper, setExamPaper] = useState(null);
+  const [mcqAnswers, setMcqAnswers] = useState({});
   const [examAnswers, setExamAnswers] = useState({ q1: '', q2: '', q3: '' });
   const [savedStatus, setSavedStatus] = useState('');
 
   // Telemetry throttle ref to prevent event floods
   const lastEventTimeRef = useRef({});
+
+  // Fetch sanitized exam paper (answers & explanations stripped server-side)
+  useEffect(() => {
+    if (!session?.examId) return;
+    let active = true;
+    examService
+      .getExamPaper(session.examId)
+      .then((paper) => {
+        if (active && paper) setExamPaper(paper);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [session?.examId]);
 
   // Redirect if not in exam
   useEffect(() => {
@@ -527,69 +545,100 @@ export const StudentExamDashboard = () => {
       <div className="card" style={{ padding: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
         <div style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
           <h2 style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.25rem' }}>
-            Examination Assessment Paper
+            {examPaper?.title || 'Examination Assessment Paper'}
           </h2>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-            Complete the assessment questions below. Your session is monitored for integrity compliance.
+            {examPaper?.subject ? `Subject: ${examPaper.subject} • ` : ''}Complete the assessment questions below. Your session is monitored for integrity compliance.
           </p>
         </div>
 
-        <form onSubmit={handleSaveAnswers} style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-          {/* Question 1 */}
-          <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
-            <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
-              1. Which HTTP status code represents a successful REST API request according to RFC standards?
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.875rem' }}>
-              {['200 OK', '404 Not Found', '500 Server Error', '301 Moved'].map((opt) => (
-                <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                  <input
-                    type="radio"
-                    name="q1"
-                    value={opt}
-                    checked={examAnswers.q1 === opt}
-                    onChange={(e) => setExamAnswers({ ...examAnswers, q1: e.target.value })}
-                  />
-                  <span>{opt}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+        <form onSubmit={handleSaveAnswers} style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          {examPaper?.questions && examPaper.questions.length > 0 ? (
+            examPaper.questions.map((q, qIdx) => (
+              <div
+                key={q.index ?? qIdx}
+                style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}
+              >
+                <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem', whiteSpace: 'pre-line' }}>
+                  {qIdx + 1}. {q.question}
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', fontSize: '0.875rem' }}>
+                  {(q.options || []).map((opt, optIdx) => (
+                    <label key={optIdx} style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', cursor: 'pointer' }}>
+                      <input
+                        type="radio"
+                        name={`mcq_${qIdx}`}
+                        value={optIdx}
+                        checked={mcqAnswers[qIdx] === optIdx}
+                        onChange={() => setMcqAnswers((prev) => ({ ...prev, [qIdx]: optIdx }))}
+                      />
+                      <span>
+                        <strong>{OPTION_LETTERS[optIdx] || optIdx + 1}.</strong> {opt}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))
+          ) : (
+            <>
+              {/* Question 1 */}
+              <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
+                <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
+                  1. Which HTTP status code represents a successful REST API request according to RFC standards?
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.875rem' }}>
+                  {['200 OK', '404 Not Found', '500 Server Error', '301 Moved'].map((opt) => (
+                    <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input
+                        type="radio"
+                        name="q1"
+                        value={opt}
+                        checked={examAnswers.q1 === opt}
+                        onChange={(e) => setExamAnswers({ ...examAnswers, q1: e.target.value })}
+                      />
+                      <span>{opt}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
 
-          {/* Question 2 */}
-          <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
-            <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
-              2. Explain the purpose of real-time WebSocket communication in proctoring systems:
-            </p>
-            <textarea
-              rows={3}
-              className="form-control"
-              placeholder="Type your brief answer here..."
-              value={examAnswers.q2}
-              onChange={(e) => setExamAnswers({ ...examAnswers, q2: e.target.value })}
-            />
-          </div>
+              {/* Question 2 */}
+              <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
+                <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
+                  2. Explain the purpose of real-time WebSocket communication in proctoring systems:
+                </p>
+                <textarea
+                  rows={3}
+                  className="form-control"
+                  placeholder="Type your brief answer here..."
+                  value={examAnswers.q2}
+                  onChange={(e) => setExamAnswers({ ...examAnswers, q2: e.target.value })}
+                />
+              </div>
 
-          {/* Question 3 */}
-          <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
-            <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
-              3. What security mechanism prevents unauthorized examinees from accessing teacher live endpoints?
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.875rem' }}>
-              {['JWT Bearer Authorization', 'Cleartext cookies', 'Open CORS headers', 'Query strings'].map((opt) => (
-                <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
-                  <input
-                    type="radio"
-                    name="q3"
-                    value={opt}
-                    checked={examAnswers.q3 === opt}
-                    onChange={(e) => setExamAnswers({ ...examAnswers, q3: e.target.value })}
-                  />
-                  <span>{opt}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+              {/* Question 3 */}
+              <div style={{ padding: '1.25rem', borderRadius: '8px', background: 'var(--bg-surface-alt)', border: '1px solid var(--border-color)' }}>
+                <p style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--text-main)', marginBottom: '0.85rem' }}>
+                  3. What security mechanism prevents unauthorized examinees from accessing teacher live endpoints?
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.875rem' }}>
+                  {['JWT Bearer Authorization', 'Cleartext cookies', 'Open CORS headers', 'Query strings'].map((opt) => (
+                    <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input
+                        type="radio"
+                        name="q3"
+                        value={opt}
+                        checked={examAnswers.q3 === opt}
+                        onChange={(e) => setExamAnswers({ ...examAnswers, q3: e.target.value })}
+                      />
+                      <span>{opt}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
 
           {savedStatus && (
             <div

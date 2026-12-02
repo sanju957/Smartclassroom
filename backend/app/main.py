@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.database.connection import db_manager
 from app.routes.auth import router as auth_router
-from app.routes.exams import router as exams_router
+from app.routes.exams import api_router as api_exams_router, router as exams_router
 from app.routes.devices import router as devices_router
 from app.routes.events import router as events_router
 from app.routes.alerts import router as alerts_router
@@ -56,6 +56,7 @@ app.add_middleware(
 # Register API Routers
 app.include_router(auth_router)
 app.include_router(exams_router)
+app.include_router(api_exams_router)
 app.include_router(devices_router)
 app.include_router(events_router)
 app.include_router(alerts_router)

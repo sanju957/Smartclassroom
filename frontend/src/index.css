@@ -1,73 +1,75 @@
 /* ==========================================================================
-   ExamGuard — Digital Examination Classroom Design System
-   Google Meet Inspired: Simple, Clean, Light, Professional & Usable
+   ExamGuard — Academic Assessment & Supervision Design System
+   College-Grade Classroom + Meet Inspired: Calm, Authoritative, Crisp
    Palette:
-     Main Background: White (#FFFFFF)
-     Secondary Background: Very Light Blue (#F3F8FE)
-     Primary Blue: (#4285D4)
-     Soft Blue: (#E4F1FF)
-     Text Main: Dark Navy (#263B53)
-     Success: Soft Green (#2E7D32, light: #E8F5E9)
-     Warning: Soft Orange (#E65100, light: #FFF3E0)
-     Error: Soft Red (#D32F2F, light: #FFEBEE)
+     Background Canvas: #F8FAFC
+     Elevated Cards: #FFFFFF (1px solid #E2E8F0)
+     Primary Slate Text: #0F172A | Secondary Text: #475569
+     Primary Brand Teal: #0F766E (hover #115E59)
+     Academic Navy Accent: #1E3A8A
    ========================================================================== */
 
 :root {
-  /* Brand / Primary Blue Palette */
-  --primary: #4285D4;
-  --primary-hover: #3367D6;
-  --primary-light: #E4F1FF;
-  --primary-subtle: #F3F8FE;
-  --primary-border: #D0E3FF;
-  --primary-text: #1A56A0;
+  /* Brand / Deep Academic Teal Palette */
+  --primary: #0F766E;
+  --primary-hover: #115E59;
+  --primary-light: #CCFBF1;
+  --primary-subtle: #F0FDFA;
+  --primary-border: #99F6E4;
+  --primary-text: #115E59;
+
+  /* Academic Navy Accents */
+  --navy: #1E3A8A;
+  --navy-light: #EFF6FF;
+  --navy-border: #BFDBFE;
 
   /* Secondary Accents */
-  --secondary: #5B728D;
-  --secondary-hover: #263B53;
+  --secondary: #475569;
+  --secondary-hover: #0F172A;
   --secondary-light: #F1F5F9;
 
   /* Status Colors */
-  --success: #2E7D32;
-  --success-light: #E8F5E9;
-  --success-text: #1B5E20;
-  --warning: #E65100;
-  --warning-light: #FFF3E0;
-  --warning-text: #B73E00;
-  --danger: #D32F2F;
-  --danger-light: #FFEBEE;
-  --danger-text: #C62828;
-  --info: #4285D4;
-  --info-light: #E4F1FF;
-  --info-text: #1A56A0;
+  --success: #15803D;
+  --success-light: #DCFCE7;
+  --success-text: #166534;
+  --warning: #B45309;
+  --warning-light: #FEF3C7;
+  --warning-text: #92400E;
+  --danger: #B91C1C;
+  --danger-light: #FEE2E2;
+  --danger-text: #991B1B;
+  --info: #1E3A8A;
+  --info-light: #EFF6FF;
+  --info-text: #1E3A8A;
 
-  /* Neutral Surface Palette — Light Professional Classroom */
-  --bg-page: #F3F8FE;
+  /* Neutral Surface Palette */
+  --bg-page: #F8FAFC;
   --bg-surface: #FFFFFF;
   --bg-surface-alt: #F8FAFC;
   --bg-card: #FFFFFF;
   --bg-sidebar: #FFFFFF;
   --bg-header: #FFFFFF;
 
-  /* Text Colors — Dark Navy Focus */
-  --text-main: #263B53;
-  --text-muted: #5B728D;
-  --text-dim: #8FA2B6;
+  /* Text Colors */
+  --text-main: #0F172A;
+  --text-muted: #475569;
+  --text-dim: #64748B;
   --text-inverse: #FFFFFF;
 
   /* Borders & Shadows */
   --border-color: #E2E8F0;
-  --border-subtle: #EDF2F7;
-  --border-focus: #4285D4;
-  --shadow-sm: 0 1px 3px 0 rgba(38, 59, 83, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(38, 59, 83, 0.07), 0 2px 4px -2px rgba(38, 59, 83, 0.05);
-  --shadow-lg: 0 10px 15px -3px rgba(38, 59, 83, 0.08), 0 4px 6px -4px rgba(38, 59, 83, 0.04);
+  --border-subtle: #F1F5F9;
+  --border-focus: #0F766E;
+  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
 
   /* Dimensions & Spacing */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-full: 9999px;
-  --sidebar-width: 240px;
+  --sidebar-width: 248px;
   --header-height: 64px;
   --transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -81,7 +83,7 @@
 
 html, body {
   height: 100%;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg-page);
   color: var(--text-main);
   line-height: 1.5;
@@ -111,6 +113,7 @@ button {
 }
 
 h1, h2, h3, h4, h5, h6 {
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   color: var(--text-main);
   font-weight: 700;
   line-height: 1.25;
@@ -494,8 +497,9 @@ p { color: var(--text-muted); }
 }
 
 .workstation-preview-box {
-  height: 150px;
-  background: #f8fafc;
+  aspect-ratio: 16 / 9;
+  min-height: 155px;
+  background: #0F172A;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -510,7 +514,108 @@ p { color: var(--text-muted); }
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #1e293b;
+  background: #0F172A;
+}
+
+.workstation-name-pill {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 0.22rem 0.6rem;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(6px);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: calc(100% - 96px);
+  z-index: 3;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+/* Google Classroom Course Cards */
+.classroom-course-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1.25rem;
+}
+
+.classroom-course-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  transition: var(--transition);
+}
+
+.classroom-course-card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: #CBD5E1;
+}
+
+.classroom-course-banner {
+  padding: 1.15rem 1.25rem;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  position: relative;
+}
+
+/* Responsive Landing Grids */
+.landing-hero-grid {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.landing-hero-left {
+  grid-column: span 6 / span 6;
+}
+
+.landing-hero-right {
+  grid-column: span 6 / span 6;
+}
+
+.landing-workflow-grid {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 1.5rem 4rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+@media (max-width: 1024px) {
+  .landing-hero-left,
+  .landing-hero-right {
+    grid-column: span 12 / span 12;
+  }
+  .landing-workflow-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .no-print,
+  .sidebar,
+  .top-navbar {
+    display: none !important;
+  }
+  .main-content {
+    padding: 0 !important;
+    background: #FFFFFF !important;
+  }
 }
 
 .workstation-info {
