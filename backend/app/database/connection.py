@@ -79,6 +79,7 @@ class DatabaseManager:
             ("devices", [("exam_id", 1), ("student_identifier", 1)], {"background": True}),
             ("events", [("exam_id", 1), ("timestamp", -1)], {"background": True}),
             ("alerts", [("exam_id", 1), ("timestamp", -1)], {"background": True}),
+            ("exam_submissions", [("exam_id", 1), ("submitted_at", -1)], {"background": True}),
         ]
         for collection_name, keys, kwargs in index_specs:
             try:

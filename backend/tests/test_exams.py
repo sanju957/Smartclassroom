@@ -191,18 +191,18 @@ def test_exam_code_generation_and_lookup():
 
 
 def test_generate_questions_and_answer_key_security():
-    """Verify GATE/multi-subject question generator, teacher answer key, and student answer stripping."""
+    """Verify multi-subject question generator, teacher answer key, student stripping, and exam results."""
     with TestClient(app) as client:
-        headers_owner, _ = get_authenticated_teacher_client(client, "Prof. GateSetter")
+        headers_owner, _ = get_authenticated_teacher_client(client, "Prof. PaperSetter")
         headers_other, _ = get_authenticated_teacher_client(client, "Prof. Outsider")
 
-        # 1. Generate GATE-level Linked List questions
+        # 1. Generate Advanced (Conceptual) Linked List questions
         gen_dsa = client.post(
             "/api/exams/generate-questions",
             json={
                 "subject": "Data Structures - Linked List",
                 "num_questions": 5,
-                "difficulty_level": "gate",
+                "difficulty_level": "advanced",
             },
             headers=headers_owner,
         )
@@ -232,11 +232,11 @@ def test_generate_questions_and_answer_key_security():
         create_res = client.post(
             "/exams",
             json={
-                "title": "CS201 GATE Linked Lists Assessment",
+                "title": "CS201 Linked Lists Assessment",
                 "duration": 45,
                 "subject": "Data Structures - Linked List",
                 "num_questions": 5,
-                "difficulty_level": "gate",
+                "difficulty_level": "advanced",
                 "questions": dsa_payload["questions"],
             },
             headers=headers_owner,
@@ -272,4 +272,36 @@ def test_generate_questions_and_answer_key_security():
         # 6. Cross-teacher answer key access is forbidden
         forbidden_res = client.get(f"/api/exams/{exam_id}/answer-key", headers=headers_other)
         assert forbidden_res.status_code == 403
+
+        # 7. Student submits 3 questions (2 correct, 1 wrong, 2 skipped) and Teacher views results
+        c0 = key_data["questions"][0]["correct_index"]
+        c1 = key_data["questions"][1]["correct_index"]
+        w2 = (key_data["questions"][2]["correct_index"] + 1) % 4
+
+        sub_res = client.post(
+            f"/api/exams/{exam_id}/submit",
+            json={
+                "student_name": "Aarav Mehta",
+                "usn": "1RV22CS004",
+                "answers": {"0": c0, "1": c1, "2": w2},
+            },
+        )
+        assert sub_res.status_code == 200, sub_res.text
+        assert sub_res.json()["attempted_count"] == 3
+        assert sub_res.json()["total_questions"] == 5
+
+        results_res = client.get(f"/api/exams/{exam_id}/results", headers=headers_owner)
+        assert results_res.status_code == 200, results_res.text
+        results_payload = results_res.json()
+        assert results_payload["total_questions"] == 5
+        assert results_payload["total_students"] == 1
+        row = results_payload["results"][0]
+        assert row["student_name"] == "Aarav Mehta"
+        assert row["usn"] == "1RV22CS004"
+        assert row["total_questions"] == 5
+        assert row["attempted_count"] == 3
+        assert row["correct_count"] == 2
+        assert row["wrong_count"] == 1
+        assert row["score_percentage"] == 40.0
+        assert "submitted_at" in row
 

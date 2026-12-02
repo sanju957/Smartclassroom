@@ -263,6 +263,18 @@ export const StudentExamDashboard = () => {
   const handleFinishExam = async () => {
     if (window.confirm('Are you sure you want to conclude and submit your examination?')) {
       screenShareService.stopAll();
+      if (session?.examId) {
+        try {
+          await examService.submitExam(session.examId, {
+            student_id: session.deviceId,
+            student_name: session.studentName,
+            usn: session.studentIdentifier,
+            answers: mcqAnswers,
+          });
+        } catch (err) {
+          console.warn('Exam answers submission notice:', err);
+        }
+      }
       await logTelemetry('heartbeat', 'Examinee concluded testing session');
       await leaveExam();
       navigate('/student/join', { replace: true });

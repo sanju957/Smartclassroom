@@ -6,10 +6,12 @@ import examService from '../../services/examService';
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 const LEVEL_LABELS = {
-  basic: 'Foundation / Basic',
-  semester: 'College Semester Standard',
-  gate: 'GATE / Competitive Standard',
-  engaging_wit: 'Engaging / Academic Wit',
+  basic: 'Basic',
+  intermediate: 'Intermediate',
+  semester: 'Intermediate',
+  advanced: 'Advanced (Conceptual)',
+  gate: 'Advanced (Conceptual)',
+  engaging_wit: 'Engaging / Light Wit',
 };
 
 export const AnswerKeyModal = ({ isOpen, onClose, examId }) => {
@@ -75,8 +77,8 @@ export const AnswerKeyModal = ({ isOpen, onClose, examId }) => {
             style={{
               padding: '1rem 1.15rem',
               borderRadius: '10px',
-              background: '#F0FDFA',
-              border: '1px solid #99F6E4',
+              background: '#F0F9FF',
+              border: '1px solid #BAE6FD',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',

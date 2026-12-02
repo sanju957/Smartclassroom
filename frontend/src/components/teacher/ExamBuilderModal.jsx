@@ -14,10 +14,10 @@ const SUBJECT_EXAMPLES = [
 ];
 
 const DIFFICULTY_OPTIONS = [
-  { value: 'basic', label: 'Foundation / Basic' },
-  { value: 'semester', label: 'College Semester Standard' },
-  { value: 'gate', label: 'GATE / Competitive Standard' },
-  { value: 'engaging_wit', label: 'Engaging / Light Academic Humor' },
+  { value: 'basic', label: 'Basic' },
+  { value: 'intermediate', label: 'Intermediate' },
+  { value: 'advanced', label: 'Advanced (Conceptual)' },
+  { value: 'engaging_wit', label: 'Engaging / Light Wit' },
 ];
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
@@ -33,7 +33,7 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
     duration: 60,
     subject: 'Data Structures - Linked List',
     num_questions: 10,
-    difficulty_level: 'gate',
+    difficulty_level: 'advanced',
     start_time: '',
     end_time: '',
   });
@@ -52,7 +52,7 @@ export const ExamBuilderModal = ({ isOpen, onClose, onCreated }) => {
         duration: 60,
         subject: 'Data Structures - Linked List',
         num_questions: 10,
-        difficulty_level: 'gate',
+        difficulty_level: 'advanced',
         start_time: formatDatetimeLocal(now),
         end_time: formatDatetimeLocal(end),
       });

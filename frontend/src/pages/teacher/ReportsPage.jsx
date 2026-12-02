@@ -23,6 +23,7 @@ export const ReportsPage = () => {
   const [students, setStudents] = useState([]);
   const [events, setEvents] = useState([]);
   const [alerts, setAlerts] = useState([]);
+  const [examResults, setExamResults] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -50,15 +51,17 @@ export const ReportsPage = () => {
       setLoading(true);
       setError(null);
       try {
-        const [studentsData, eventsData, alertsData] = await Promise.all([
+        const [studentsData, eventsData, alertsData, resultsData] = await Promise.all([
           examService.listExamStudents(selectedExamId).catch(() => []),
           examService.listExamEvents(selectedExamId, 0, 500).catch(() => []),
           examService.listExamAlerts(selectedExamId, null, null, 0, 200).catch(() => []),
+          examService.getExamResults(selectedExamId).catch(() => null),
         ]);
 
         setStudents(Array.isArray(studentsData) ? studentsData : []);
         setEvents(Array.isArray(eventsData) ? eventsData : []);
         setAlerts(Array.isArray(alertsData) ? alertsData : []);
+        setExamResults(resultsData);
       } catch (err) {
         setError(err.message || 'Failed to compile report data');
       } finally {
@@ -199,15 +202,22 @@ export const ReportsPage = () => {
           {/* Key Metrics */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem' }}>
             <StatCard
-              title="Examinees Monitored"
-              value={totalStudents}
+              title="Total Students"
+              value={Math.max(totalStudents, examResults?.total_students || 0)}
               icon={Users}
               color="var(--primary)"
             />
             <StatCard
-              title="Telemetry Signals"
-              value={totalEvents}
-              icon={Activity}
+              title="Average Score"
+              value={`${examResults?.average_score ?? 0}%`}
+              icon={CheckCircle}
+              color="var(--success)"
+              bgIcon="var(--success-light)"
+            />
+            <StatCard
+              title="Total Questions"
+              value={examResults?.total_questions ?? selectedExam?.question_count ?? 0}
+              icon={FileText}
               color="var(--primary)"
             />
             <StatCard
@@ -215,13 +225,71 @@ export const ReportsPage = () => {
               value={totalAlerts}
               icon={AlertTriangle}
               color="var(--warning)"
+              bgIcon="var(--warning-light)"
             />
-            <StatCard
-              title="High Severity Breaches"
-              value={criticalAlerts}
-              icon={ShieldCheck}
-              color="var(--danger)"
-            />
+          </div>
+
+          {/* Student Exam Results Table (Attempted & Correct Counts) */}
+          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--border-color)', background: '#F0F9FF', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0F172A', margin: 0 }}>
+                Examination Results (Attempted &amp; Correct)
+              </h3>
+              <span className="badge badge-info">
+                {(examResults?.results || []).length} Submission{(examResults?.results || []).length === 1 ? '' : 's'}
+              </span>
+            </div>
+
+            <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Student Name</th>
+                    <th>USN</th>
+                    <th>Total Questions</th>
+                    <th>Attempted</th>
+                    <th>Correct</th>
+                    <th>Score %</th>
+                    <th>Submitted Time</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!examResults?.results || examResults.results.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+                        No student submissions recorded for this examination yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    examResults.results.map((r) => (
+                      <tr key={r.id || `${r.usn}-${r.submitted_at}`}>
+                        <td style={{ fontWeight: 600, color: 'var(--text-main)' }}>{r.student_name}</td>
+                        <td><code>{r.usn}</code></td>
+                        <td>{r.total_questions}</td>
+                        <td>
+                          <span style={{ fontWeight: 600 }}>
+                            {r.attempted_count} / {r.total_questions}
+                          </span>
+                        </td>
+                        <td>
+                          <span style={{ fontWeight: 700, color: 'var(--success)' }}>
+                            {r.correct_count}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge ${r.score_percentage >= 60 ? 'badge-success' : r.score_percentage >= 35 ? 'badge-warning' : 'badge-danger'}`}>
+                            {r.score_percentage}%
+                          </span>
+                        </td>
+                        <td style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                          {r.submitted_at ? new Date(r.submitted_at).toLocaleString() : 'N/A'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Breakdown Section */}

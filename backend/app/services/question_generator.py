@@ -1,4 +1,4 @@
-"""Multi-Subject & GATE-Level Question Generator Service."""
+"""Multi-Subject & Analytical University Question Generator Service."""
 
 import json
 import logging
@@ -10,9 +10,19 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-VALID_DIFFICULTIES = {"basic", "semester", "gate", "engaging_wit"}
+VALID_DIFFICULTIES = {"basic", "intermediate", "advanced", "engaging_wit", "semester", "gate"}
 
-# Curated, accurate, multi-subject question bank covering CS/GATE, History, Science, and Aptitude.
+# Normalize legacy/UI difficulty identifiers onto canonical scoring tiers
+DIFFICULTY_BANK_ALIASES = {
+    "basic": "basic",
+    "intermediate": "semester",
+    "semester": "semester",
+    "advanced": "gate",
+    "gate": "gate",
+    "engaging_wit": "engaging_wit",
+}
+
+# Curated, accurate, multi-subject question bank covering Computer Science, History, Science, and Aptitude.
 # Each entry: {topic, tags, difficulty, question, options (4), correct_index, explanation}
 RESEARCHED_QUESTION_BANK: List[dict] = [
     # ==================== DATA STRUCTURES: LINKED LISTS ====================
@@ -769,11 +779,12 @@ def _score_question(item: dict, subject_lower: str, target_difficulty: str) -> f
             score += 2.0
 
     # Difficulty match bonus
-    if item.get("difficulty") == target_difficulty:
+    canonical_target = DIFFICULTY_BANK_ALIASES.get(target_difficulty, "semester")
+    if item.get("difficulty") == canonical_target:
         score += 3.5
-    elif target_difficulty == "gate" and item.get("difficulty") == "semester":
+    elif canonical_target == "gate" and item.get("difficulty") == "semester":
         score += 1.5
-    elif target_difficulty == "semester" and item.get("difficulty") == "gate":
+    elif canonical_target == "semester" and item.get("difficulty") == "gate":
         score += 1.0
 
     return score
@@ -787,20 +798,25 @@ async def _generate_via_gemini(
 ) -> Optional[List[dict]]:
     """Call Gemini 2.5 Flash REST API for subject-accurate MCQs when GEMINI_API_KEY is configured."""
     difficulty_guidance = {
-        "basic": "Foundation / Basic level: clear conceptual understanding and core definitions.",
-        "semester": "College Semester Standard: analytical university exam questions testing application and reasoning.",
+        "basic": "Basic level: direct foundational concepts, clear definitions, and core understanding.",
+        "intermediate": "Intermediate level: university exam application and code/concept analysis.",
+        "semester": "Intermediate level: university exam application and code/concept analysis.",
+        "advanced": (
+            "Advanced (Conceptual): deep multi-step analytical problems, pointer/code traces, "
+            "asymptotic complexity proofs, tricky edge cases, and subtle competitive university exam scenarios."
+        ),
         "gate": (
-            "GATE / Competitive Engineering Standard: rigorous multi-step conceptual problems, "
-            "pointer/code traces, asymptotic complexity proofs, tricky edge cases, and subtle traps."
+            "Advanced (Conceptual): deep multi-step analytical problems, pointer/code traces, "
+            "asymptotic complexity proofs, tricky edge cases, and subtle competitive university exam scenarios."
         ),
         "engaging_wit": (
-            "Engaging & Light Academic Humor: 100% factually accurate, curriculum-valid questions "
-            "framed with clever, lighthearted academic wit (no inaccurate trivia)."
+            "Engaging / Light Wit: 100% factually accurate, curriculum-valid questions "
+            "framed with clever, lighthearted academic humor (no inaccurate trivia)."
         ),
-    }.get(difficulty_level, "College Semester Standard")
+    }.get(difficulty_level, "Intermediate level: university exam application and code/concept analysis.")
 
     prompt = (
-        f"You are an expert university professor and GATE question setter.\n"
+        f"You are an expert university professor and academic examination setter.\n"
         f"Research and generate exactly {num_questions} distinct, non-repetitive multiple-choice questions "
         f"strictly on the subject: '{subject}'.\n"
         f"Target Difficulty Style: {difficulty_guidance}\n\n"

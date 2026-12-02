@@ -29,6 +29,14 @@ export const examService = {
     return api.get(`/api/exams/${examId}/paper`);
   },
 
+  async submitExam(examId, submissionData) {
+    return api.post(`/api/exams/${examId}/submit`, submissionData);
+  },
+
+  async getExamResults(examId) {
+    return api.get(`/api/exams/${examId}/results`);
+  },
+
   async updateExamStatus(examId, status) {
     return api.patch(`/exams/${examId}/status`, { status });
   },

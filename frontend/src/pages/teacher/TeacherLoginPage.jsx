@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { ShieldCheck, Lock, Mail, User, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ShieldCheck, AlertCircle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
 
 export const TeacherLoginPage = () => {
   const [isRegister, setIsRegister] = useState(false);
@@ -44,8 +43,7 @@ export const TeacherLoginPage = () => {
           password: formData.password,
           role: 'teacher',
         });
-        setSuccessMessage('Account registered successfully! Logging you in...');
-        // Auto login
+        setSuccessMessage('Account created! Signing you in...');
         await login({
           email: formData.email.trim(),
           password: formData.password,
@@ -63,7 +61,7 @@ export const TeacherLoginPage = () => {
         err.problem?.detail ||
         err.data?.detail ||
         err.message ||
-        (isRegister ? 'Registration failed. Please try again.' : 'Invalid credentials. Please verify your email and password.')
+        (isRegister ? 'Registration failed. Please try again.' : 'Invalid email or password.')
       );
     } finally {
       setLoading(false);
@@ -74,225 +72,225 @@ export const TeacherLoginPage = () => {
     <div
       style={{
         minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1.5rem',
-        background: 'var(--bg-page)',
+        background: '#F0F9FF',
+        padding: '2rem 1rem',
       }}
     >
-      <div style={{ width: '100%', maxWidth: '440px' }}>
-        {/* Brand Header */}
-        <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <Link to="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+      <div
+        style={{
+          maxWidth: '420px',
+          margin: '3rem auto 0',
+          background: '#FFFFFF',
+          border: '1px solid #E2E8F0',
+          borderRadius: '16px',
+          padding: '2rem',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+        }}
+      >
+        {/* Clean Brand Title */}
+        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+          <Link
+            to="/"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              textDecoration: 'none',
+              marginBottom: '0.75rem',
+            }}
+          >
             <div
               style={{
-                width: '42px',
-                height: '42px',
-                borderRadius: '10px',
-                background: 'var(--primary)',
+                width: '36px',
+                height: '36px',
+                borderRadius: '9px',
+                background: '#0284C7',
+                color: '#FFFFFF',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: '#ffffff',
               }}
             >
-              <ShieldCheck size={26} />
+              <ShieldCheck size={20} />
             </div>
-            <div style={{ textAlign: 'left' }}>
-              <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', display: 'block', lineHeight: 1.1 }}>
-                ExamGuard
-              </span>
-              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                Teacher Authentication
-              </span>
-            </div>
+            <span style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0F172A' }}>
+              ExamGuard
+            </span>
           </Link>
-
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-main)' }}>
-            {isRegister ? 'Create Teacher Account' : 'Sign In to Proctor Console'}
-          </h2>
-          <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-            {isRegister
-              ? 'Register as an instructor to create and supervise exams'
-              : 'Enter your credentials to access live proctoring feeds'}
-          </p>
         </div>
 
-        {/* Card */}
-        <div className="card" style={{ padding: '2rem' }}>
-          {errorMessage && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '0.75rem',
-                padding: '0.85rem 1rem',
-                borderRadius: '8px',
-                background: 'var(--danger-light)',
-                border: '1px solid rgba(239, 68, 68, 0.3)',
-                color: 'var(--danger)',
-                fontSize: '0.875rem',
-                marginBottom: '1.25rem',
-              }}
-            >
-              <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <strong>Authentication Notice:</strong> {errorMessage}
-              </div>
-            </div>
-          )}
+        {/* Clean Tab Switch */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '0.35rem',
+            padding: '0.25rem',
+            borderRadius: '10px',
+            background: '#F1F5F9',
+            marginBottom: '1.5rem',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setIsRegister(false);
+              setErrorMessage('');
+            }}
+            style={{
+              padding: '0.5rem 0.75rem',
+              borderRadius: '8px',
+              fontSize: '0.86rem',
+              fontWeight: 600,
+              background: !isRegister ? '#FFFFFF' : 'transparent',
+              color: !isRegister ? '#0369A1' : '#475569',
+              boxShadow: !isRegister ? '0 1px 2px rgba(15, 23, 42, 0.06)' : 'none',
+            }}
+          >
+            Teacher Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsRegister(true);
+              setErrorMessage('');
+            }}
+            style={{
+              padding: '0.5rem 0.75rem',
+              borderRadius: '8px',
+              fontSize: '0.86rem',
+              fontWeight: 600,
+              background: isRegister ? '#FFFFFF' : 'transparent',
+              color: isRegister ? '#0369A1' : '#475569',
+              boxShadow: isRegister ? '0 1px 2px rgba(15, 23, 42, 0.06)' : 'none',
+            }}
+          >
+            Create Account
+          </button>
+        </div>
 
-          {successMessage && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.75rem',
-                padding: '0.85rem 1rem',
-                borderRadius: '8px',
-                background: 'var(--success-light)',
-                border: '1px solid rgba(16, 185, 129, 0.3)',
-                color: 'var(--success)',
-                fontSize: '0.875rem',
-                marginBottom: '1.25rem',
-              }}
-            >
-              <CheckCircle2 size={18} />
-              <div>{successMessage}</div>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {isRegister && (
-              <div className="form-group">
-                <label className="form-label" htmlFor="name">
-                  Full Name
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <User
-                    size={18}
-                    style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
-                  />
-                  <input
-                    id="name"
-                    name="name"
-                    type="text"
-                    required
-                    placeholder="Prof. Jane Doe"
-                    value={formData.name}
-                    onChange={handleChange}
-                    className="form-control"
-                    style={{ paddingLeft: '2.5rem' }}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="email">
-                Institutional Email
-              </label>
-              <div style={{ position: 'relative' }}>
-                <Mail
-                  size={18}
-                  style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
-                />
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  required
-                  placeholder="teacher@university.edu"
-                  value={formData.email}
-                  onChange={handleChange}
-                  className="form-control"
-                  style={{ paddingLeft: '2.5rem' }}
-                />
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label" htmlFor="password">
-                Password
-              </label>
-              <div style={{ position: 'relative' }}>
-                <Lock
-                  size={18}
-                  style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }}
-                />
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  required
-                  placeholder="••••••••••••"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="form-control"
-                  style={{ paddingLeft: '2.5rem' }}
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={loading}
-              style={{ width: '100%', justifyContent: 'center', marginTop: '0.5rem', padding: '0.75rem' }}
-            >
-              {loading ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div className="spinner" style={{ width: '18px', height: '18px', borderWidth: '2px' }} />
-                  <span>Processing...</span>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span>{isRegister ? 'Register & Enter Console' : 'Sign In'}</span>
-                  <ArrowRight size={16} />
-                </div>
-              )}
-            </button>
-          </form>
-
-          {/* Toggle between Login and Register */}
-          <div style={{ marginTop: '1.5rem', textAlign: 'center', paddingTop: '1.25rem', borderTop: '1px solid var(--border-color)' }}>
-            {isRegister ? (
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                Already have an instructor account?{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsRegister(false);
-                    setErrorMessage('');
-                  }}
-                  style={{ background: 'none', border: 'none', color: 'var(--primary)', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-                >
-                  Sign in here
-                </button>
-              </p>
-            ) : (
-              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-                Need a new instructor account?{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsRegister(true);
-                    setErrorMessage('');
-                  }}
-                  style={{ background: 'none', border: 'none', color: 'var(--primary)', fontWeight: 600, cursor: 'pointer', padding: 0 }}
-                >
-                  Register here
-                </button>
-              </p>
-            )}
+        {errorMessage && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.6rem',
+              padding: '0.75rem 0.9rem',
+              borderRadius: '8px',
+              background: '#FEE2E2',
+              border: '1px solid #FECACA',
+              color: '#991B1B',
+              fontSize: '0.85rem',
+              marginBottom: '1rem',
+            }}
+          >
+            <AlertCircle size={17} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>{errorMessage}</span>
           </div>
-        </div>
+        )}
 
-        {/* Quick Helper / Demo Credentials */}
-        <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
-          <Link to="/student/join" style={{ fontSize: '0.85rem', color: 'var(--text-muted)', textDecoration: 'none' }}>
-            Are you a student? <span style={{ color: 'var(--primary)', fontWeight: 500 }}>Join an Exam &rarr;</span>
+        {successMessage && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.6rem',
+              padding: '0.75rem 0.9rem',
+              borderRadius: '8px',
+              background: '#DCFCE7',
+              border: '1px solid #BBF7D0',
+              color: '#166534',
+              fontSize: '0.85rem',
+              marginBottom: '1rem',
+            }}
+          >
+            <CheckCircle2 size={17} />
+            <span>{successMessage}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {isRegister && (
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" htmlFor="name">
+                Full Name
+              </label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                placeholder="Prof. Jane Doe"
+                value={formData.name}
+                onChange={handleChange}
+                className="form-control"
+              />
+            </div>
+          )}
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label" htmlFor="email">
+              Email
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              placeholder="teacher@university.edu"
+              value={formData.email}
+              onChange={handleChange}
+              className="form-control"
+            />
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label" htmlFor="password">
+              Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              placeholder="••••••••••••"
+              value={formData.password}
+              onChange={handleChange}
+              className="form-control"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={loading}
+            style={{
+              width: '100%',
+              background: '#0284C7',
+              borderColor: '#0284C7',
+              color: '#FFFFFF',
+              padding: '0.72rem',
+              marginTop: '0.35rem',
+              fontWeight: 600,
+            }}
+          >
+            {loading ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div className="spinner" style={{ width: '16px', height: '16px', borderWidth: '2px' }} />
+                <span>Processing...</span>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <span>{isRegister ? 'Create Account' : 'Sign In'}</span>
+                <ArrowRight size={16} />
+              </div>
+            )}
+          </button>
+        </form>
+
+        <div style={{ marginTop: '1.25rem', textAlign: 'center', fontSize: '0.84rem', color: '#475569' }}>
+          <Link to="/student/join" style={{ color: '#0284C7', fontWeight: 600 }}>
+            Join as a Student &rarr;
           </Link>
         </div>
       </div>
@@ -301,4 +299,3 @@ export const TeacherLoginPage = () => {
 };
 
 export default TeacherLoginPage;
-

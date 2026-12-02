@@ -24,13 +24,13 @@ import StatusBadge from '../../components/common/StatusBadge';
 import ExamBuilderModal from '../../components/teacher/ExamBuilderModal';
 import AnswerKeyModal from '../../components/teacher/AnswerKeyModal';
 
-const BANNER_COLORS = ['#0F766E', '#1E3A8A', '#334155', '#047857'];
-
 const LEVEL_LABELS = {
-  basic: 'Foundation / Basic',
-  semester: 'Semester Standard',
-  gate: 'GATE Standard',
-  engaging_wit: 'Engaging / Academic Wit',
+  basic: 'Basic',
+  intermediate: 'Intermediate',
+  semester: 'Intermediate',
+  advanced: 'Advanced (Conceptual)',
+  gate: 'Advanced (Conceptual)',
+  engaging_wit: 'Engaging / Light Wit',
 };
 
 export const ExamsPage = () => {
@@ -118,7 +118,7 @@ export const ExamsPage = () => {
             Examination Classrooms
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.25rem' }}>
-            Create multi-subject GATE or semester papers, copy join codes, and review verified answer keys.
+            Create multi-subject question papers, share exam codes, and review verified answer keys and results.
           </p>
         </div>
 
@@ -242,25 +242,25 @@ export const ExamsPage = () => {
         </div>
       ) : (
         <div className="classroom-course-grid">
-          {filteredExams.map((exam, index) => {
+          {filteredExams.map((exam) => {
             const examId = exam.id || exam._id;
-            const bannerBg = BANNER_COLORS[index % BANNER_COLORS.length];
-            const levelLabel = LEVEL_LABELS[exam.difficulty_level] || 'Semester Standard';
+            const levelLabel = LEVEL_LABELS[exam.difficulty_level] || 'Intermediate';
             const qCount = exam.question_count ?? exam.num_questions ?? 0;
 
             return (
               <div key={examId} className="classroom-course-card">
-                {/* Colored Classroom Banner */}
-                <div className="classroom-course-banner" style={{ background: bannerBg }}>
+                {/* Soft Sky-Blue Header Strip */}
+                <div className="classroom-course-banner">
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                     <span
                       style={{
-                        fontSize: '0.7rem',
+                        fontSize: '0.72rem',
                         fontWeight: 600,
                         padding: '0.18rem 0.55rem',
                         borderRadius: '9999px',
-                        background: 'rgba(255, 255, 255, 0.16)',
-                        color: '#FFFFFF',
+                        background: '#E0F2FE',
+                        border: '1px solid #BAE6FD',
+                        color: '#0369A1',
                         maxWidth: '72%',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -275,9 +275,9 @@ export const ExamsPage = () => {
 
                   <h3
                     style={{
-                      fontSize: '1.12rem',
+                      fontSize: '1.1rem',
                       fontWeight: 700,
-                      color: '#FFFFFF',
+                      color: '#0F172A',
                       margin: '0.15rem 0 0',
                       lineHeight: 1.28,
                     }}
@@ -383,7 +383,7 @@ export const ExamsPage = () => {
                       style={{ fontSize: '0.76rem', padding: '0.32rem 0.65rem' }}
                     >
                       <BarChart2 size={13} />
-                      <span>Results</span>
+                      <span>View Results</span>
                     </Link>
 
                     <Link

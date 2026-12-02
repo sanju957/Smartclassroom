@@ -14,6 +14,7 @@ from app.schemas.exam import (
     ExamCreateRequest,
     ExamResponse,
     ExamStatusUpdateRequest,
+    ExamSubmissionRequest,
     GenerateQuestionsRequest,
 )
 from app.schemas.alert import AlertResponse
@@ -82,6 +83,57 @@ def _sanitize_questions_for_student(questions: list) -> list:
             "options": list(q.get("options", [])),
         })
     return sanitized
+
+
+def _compute_submission_metrics(questions: list, answers_raw) -> dict:
+    """Compute attempted, correct, wrong, and score percentage safely for dict or list answers."""
+    total_questions = len(questions or [])
+    normalized_answers: dict = {}
+
+    if isinstance(answers_raw, dict):
+        for k, v in answers_raw.items():
+            normalized_answers[str(k)] = v
+    elif isinstance(answers_raw, list):
+        for idx, v in enumerate(answers_raw):
+            normalized_answers[str(idx)] = v
+
+    attempted_count = 0
+    correct_count = 0
+
+    if total_questions > 0:
+        for idx, q in enumerate(questions):
+            sel = normalized_answers.get(str(idx))
+            if sel is None or sel == "":
+                continue
+            try:
+                sel_idx = int(sel)
+            except (TypeError, ValueError):
+                # Also match option string if an older client stored option text
+                opts = q.get("options") or []
+                if str(sel) in opts:
+                    sel_idx = opts.index(str(sel))
+                else:
+                    continue
+            if sel_idx < 0:
+                continue
+            attempted_count += 1
+            correct_idx = int(q.get("correct_index", 0))
+            if sel_idx == correct_idx:
+                correct_count += 1
+    else:
+        for v in normalized_answers.values():
+            if v is not None and str(v).strip() != "":
+                attempted_count += 1
+
+    wrong_count = max(0, attempted_count - correct_count)
+    score_percentage = round((correct_count / total_questions) * 100, 1) if total_questions > 0 else 0.0
+    return {
+        "total_questions": total_questions,
+        "attempted_count": attempted_count,
+        "correct_count": correct_count,
+        "wrong_count": wrong_count,
+        "score_percentage": score_percentage,
+    }
 
 
 async def generate_unique_exam_code(db) -> str:
@@ -340,11 +392,192 @@ async def get_exam_answer_key(
         "exam_id": str(exam_doc["_id"]),
         "title": exam_doc["title"],
         "subject": exam_doc.get("subject") or "General Computer Science",
-        "difficulty_level": exam_doc.get("difficulty_level") or "semester",
+        "difficulty_level": exam_doc.get("difficulty_level") or "intermediate",
         "exam_code": exam_doc.get("exam_code"),
         "duration": exam_doc.get("duration", 60),
         "total_questions": len(formatted_questions),
         "questions": formatted_questions,
+    }
+
+
+@router.post(
+    "/{exam_id}/submit",
+    status_code=status.HTTP_200_OK,
+    summary="Submit student examination answers and compute score summary",
+)
+@api_router.post(
+    "/{exam_id}/submit",
+    status_code=status.HTTP_200_OK,
+    summary="Submit student examination answers and compute score summary",
+)
+async def submit_exam_answers(exam_id: str, payload: ExamSubmissionRequest):
+    """Record student's submitted answers and persist attempted/correct counts."""
+    db = db_manager.get_database()
+    if db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service is unavailable",
+        )
+
+    oid = parse_object_id(exam_id)
+    exam_doc = await db["exams"].find_one({"_id": oid})
+    if not exam_doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Exam not found",
+        )
+
+    # Resolve student_name & USN from registered device when available
+    student_name = (payload.student_name or "").strip()
+    usn = (payload.usn or "").strip()
+    canonical_student_id = (payload.student_id or "").strip()
+
+    device_doc = None
+    if canonical_student_id or usn:
+        or_clauses = []
+        if canonical_student_id and ObjectId.is_valid(canonical_student_id):
+            or_clauses.append({"_id": ObjectId(canonical_student_id)})
+        if canonical_student_id:
+            or_clauses.append({"student_identifier": canonical_student_id})
+        if usn:
+            or_clauses.append({"student_identifier": usn})
+        if or_clauses:
+            device_doc = await db["devices"].find_one({"exam_id": exam_id, "$or": or_clauses})
+
+    if device_doc:
+        canonical_student_id = str(device_doc["_id"])
+        student_name = student_name or device_doc.get("student_name", "Candidate")
+        usn = usn or device_doc.get("student_identifier", "")
+
+    student_name = student_name or "Candidate"
+    usn = usn or canonical_student_id or "Unknown"
+
+    questions = exam_doc.get("questions") or []
+    metrics = _compute_submission_metrics(questions, payload.answers)
+    now = datetime.now(timezone.utc)
+
+    submission_doc = {
+        "exam_id": exam_id,
+        "student_id": canonical_student_id or usn,
+        "student_name": student_name,
+        "usn": usn,
+        "answers": payload.answers,
+        "total_questions": metrics["total_questions"],
+        "attempted_count": metrics["attempted_count"],
+        "correct_count": metrics["correct_count"],
+        "wrong_count": metrics["wrong_count"],
+        "score_percentage": metrics["score_percentage"],
+        "submitted_at": now,
+    }
+
+    existing_filter = {"exam_id": exam_id, "usn": usn}
+    existing = await db["exam_submissions"].find_one(existing_filter)
+    if existing:
+        await db["exam_submissions"].update_one({"_id": existing["_id"]}, {"$set": submission_doc})
+        submission_id = str(existing["_id"])
+    else:
+        ins = await db["exam_submissions"].insert_one(submission_doc)
+        submission_id = str(ins.inserted_id)
+
+    return {
+        "id": submission_id,
+        "exam_id": exam_id,
+        "student_name": student_name,
+        "usn": usn,
+        "total_questions": metrics["total_questions"],
+        "attempted_count": metrics["attempted_count"],
+        "submitted_at": now.isoformat(),
+    }
+
+
+@router.get(
+    "/{exam_id}/results",
+    status_code=status.HTTP_200_OK,
+    summary="Get examination results with attempted and correct counts (Teacher only)",
+)
+@api_router.get(
+    "/{exam_id}/results",
+    status_code=status.HTTP_200_OK,
+    summary="Get examination results with attempted and correct counts (Teacher only)",
+)
+async def get_exam_results(
+    exam_id: str,
+    current_teacher: TeacherResponse = Depends(get_current_teacher),
+):
+    """Return student submission scores, attempted counts, and correct counts for an exam."""
+    db = db_manager.get_database()
+    if db is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service is unavailable",
+        )
+
+    oid = parse_object_id(exam_id)
+    exam_doc = await db["exams"].find_one({"_id": oid})
+    if not exam_doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Exam not found",
+        )
+
+    if exam_doc["teacher_id"] != current_teacher.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not have access to results for this exam",
+        )
+
+    questions = exam_doc.get("questions") or []
+    device_lookup = {}
+    async for dev in db["devices"].find({"exam_id": exam_id}):
+        device_lookup[str(dev["_id"])] = dev
+        if dev.get("student_identifier"):
+            device_lookup[dev["student_identifier"]] = dev
+
+    results = []
+    cursor = db["exam_submissions"].find({"exam_id": exam_id}).sort("submitted_at", -1)
+    async for doc in cursor:
+        # Compute on the fly for backward compatibility if older submissions only stored answers
+        if "attempted_count" in doc and "correct_count" in doc and doc.get("total_questions") is not None:
+            total_q = int(doc["total_questions"])
+            attempted = int(doc["attempted_count"])
+            correct = int(doc["correct_count"])
+            wrong = int(doc.get("wrong_count", max(0, attempted - correct)))
+            score_pct = float(doc.get("score_percentage", round((correct / total_q) * 100, 1) if total_q > 0 else 0.0))
+        else:
+            computed = _compute_submission_metrics(questions, doc.get("answers", {}))
+            total_q = computed["total_questions"]
+            attempted = computed["attempted_count"]
+            correct = computed["correct_count"]
+            wrong = computed["wrong_count"]
+            score_pct = computed["score_percentage"]
+
+        matched_dev = device_lookup.get(doc.get("student_id")) or device_lookup.get(doc.get("usn"))
+        student_name = doc.get("student_name") or (matched_dev.get("student_name") if matched_dev else "Candidate")
+        usn = doc.get("usn") or (matched_dev.get("student_identifier") if matched_dev else doc.get("student_id", "N/A"))
+
+        submitted_at = doc.get("submitted_at")
+        results.append({
+            "id": str(doc["_id"]),
+            "student_id": doc.get("student_id", ""),
+            "student_name": student_name,
+            "usn": usn,
+            "total_questions": total_q,
+            "attempted_count": attempted,
+            "correct_count": correct,
+            "wrong_count": wrong,
+            "score_percentage": score_pct,
+            "submitted_at": submitted_at.isoformat() if hasattr(submitted_at, "isoformat") else submitted_at,
+        })
+
+    avg_score = round(sum(r["score_percentage"] for r in results) / len(results), 1) if results else 0.0
+    return {
+        "exam_id": exam_id,
+        "title": exam_doc["title"],
+        "subject": exam_doc.get("subject") or "General Computer Science",
+        "total_questions": len(questions),
+        "total_students": len(results),
+        "average_score": avg_score,
+        "results": results,
     }
 
 

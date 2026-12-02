@@ -1,7 +1,7 @@
 """Pydantic Schemas for Examination Management."""
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Any, Dict, List, Optional, Union
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -48,6 +48,15 @@ class ExamStatusUpdateRequest(BaseModel):
     """Payload for transitioning examination state."""
 
     status: str = Field(..., description="New exam status (e.g., scheduled, active, completed, cancelled)")
+
+
+class ExamSubmissionRequest(BaseModel):
+    """Payload for student examination answer submission."""
+
+    student_id: Optional[str] = None
+    student_name: Optional[str] = None
+    usn: Optional[str] = None
+    answers: Union[Dict[str, Any], List[Any]] = Field(default_factory=dict)
 
 
 class ExamResponse(BaseModel):

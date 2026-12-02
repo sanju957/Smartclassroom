@@ -23,6 +23,7 @@ import {
   Link2,
   X,
   FileText,
+  BarChart2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import examService from '../../services/examService';
@@ -666,6 +667,14 @@ export const TeacherDashboard = () => {
                   <span>Answer Key</span>
                 </button>
                 <Link
+                  to={`/teacher/reports?exam_id=${selectedExamId}`}
+                  className="btn btn-secondary btn-sm"
+                  style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
+                >
+                  <BarChart2 size={14} />
+                  <span>View Results</span>
+                </Link>
+                <Link
                   to={`/teacher/monitoring?exam_id=${selectedExamId}`}
                   className="btn btn-primary btn-sm"
                   style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', whiteSpace: 'nowrap' }}
@@ -1282,6 +1291,13 @@ export const TeacherDashboard = () => {
                           >
                             <FileText size={14} />
                           </button>
+                          <Link
+                            to={`/teacher/reports?exam_id=${examId}`}
+                            className="btn btn-secondary btn-sm"
+                            title="View Exam Results (Attempted & Correct)"
+                          >
+                            <BarChart2 size={14} />
+                          </Link>
                         </div>
                       </td>
                     </tr>
@@ -1293,7 +1309,7 @@ export const TeacherDashboard = () => {
         )}
       </div>
 
-      {/* Upgraded Multi-Subject & GATE Exam Builder Modal */}
+      {/* Multi-Subject Exam Builder Modal */}
       <ExamBuilderModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
